@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Course Details</title>
+  <!-- Load face-api.js from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <style>
+    body {
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      font-family: 'Century Gothic', sans-serif;
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      background-color: #fff;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 1100px;
+      box-sizing: border-box;
+    }
+
+    h2, h4 {
+      text-align: center;
+      color: #404040;
+      margin-top: 0;
+      font-size: 28px;
+    }
+
+    p, li {
+      color: #404040;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    video {
+      width: 100%;
+      max-height: 500px;
+      border-radius: 8px;
+      margin-top: 15px;
+      margin-bottom: 50px;
+      box-shadow: 2px 2px 6px rgba(0,0,0,0.1);
+      display: none;
+      cursor: pointer;
+    }
+
+    button {
+      background-color: #b9a5e2;
+      color: #404040;
+      padding: 18px 40px;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+      font-size: 18px;
+      display: block;
+      margin: 40px auto 0;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #a795cb;
+      font-weight: bold;
+    }
+
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.4);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .modal-content {
+      background: #fff;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      width: 90%;
+      max-width: 700px;
+      position: relative;
+      overflow-y: auto;
+      max-height: 80vh;
+    }
+
+    .modal-content input {
+      width: 100%;
+      padding: 14px;
+      margin: 14px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-family: 'Century Gothic', sans-serif;
+      font-size: 18px;
+    }
+
+    .modal-content video {
+      width: 100%;
+      height: 240px; /* Explicit height to ensure visibility */
+      border-radius: 10px;
+      margin-top: 15px;
+      display: block; /* Ensure video is visible */
+      background: #000; /* Black background for video */
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 18px;
+      font-size: 22px;
+      cursor: pointer;
+      color: #888;
+    }
+
+    .close-btn:hover {
+      color: red;
+    }
+
+    #canvas {
+      display: block;
+      margin: 25px auto;
+      border: 1px solid #ccc;
+      background: #f3f3f3;
+      max-width: 100%;
+    }
+
+    video.completed {
+      border: 2px solid green;
+      background-color: lightgray;
+    }
+
+    #face-detection-status {
+      color: #404040;
+      font-size: 16px;
+      text-align: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Course Details</h2>
+    <div id="courseDetails"></div>
+    <div class="section" style="text-align: center; margin-top: 30px;">
+      <button onclick="window.location.href='assessment.html'">Take Assessment</button>
+    </div>
+    <div class="section" style="text-align: center; margin-top: 30px;">
+      <button onclick="window.location.href='certificate.html'">Download Certificate</button>
+    </div>
+    <button onclick="openForm()">Start Learning</button>
+  </div>
+
+  <div class="modal" id="enrollForm">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeForm()">×</span>
+      <h3>Enter Your Details</h3>
+      <input type="text" id="fullName" placeholder="Full Name" required />
+      <input type="number" id="age" placeholder="Age" required />
+      <input type="text" id="degree" placeholder="Degree" required />
+      <input type="tel" id="phone" placeholder="Phone Number" required />
+      <p><strong>Face Capture:</strong></p>
+      <video id="video" autoplay playsinline></video>
+      <p id="face-detection-status">Detecting face...</p>
+      <button id="snap" disabled>Capture Face</button>
+      <canvas id="canvas" width="320" height="240"></canvas>
+      <button onclick="submitStudentDetails()" id="submitBtn" style="display:none;">Submit</button>
+    </div>
+  </div>
+<script>
+  let faceDetectionInterval; // Store interval ID for face detection
+
+  // Load face-api.js models from a reliable source
+  async function loadFaceApiModels() {
+    try {
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights'),
+        faceapi.nets.faceLandmark68Net.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights')
+      ]);
+      console.log("Face-api.js models loaded successfully");
+    } catch (err) {
+      throw new Error("Failed to load face detection models: " + err.message);
+    }
+  }
+
+  const token = localStorage.getItem("token");
+  const courseId = new URLSearchParams(window.location.search).get("id");
+  const enrollmentId = new URLSearchParams(window.location.search).get("enrollment_id");
+
+  if (!token) {
+    alert("Please log in first.");
+    window.location.href = "/login.html";
+  }
+
+  async function loadCourse() {
+    try {
+      const res = await fetch(`/api/courses/${courseId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (!res.ok) throw new Error("Failed to load course");
+
+      const course = await res.json();
+
+      const enrollmentRes = await fetch(`/api/enrollments/${enrollmentId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const enrollment = await enrollmentRes.json();
+      const completedVideos = enrollment.completedVideos || [];
+
+      let videosHtml = '';
+      course.modules.forEach((module, index) => {
+        videosHtml += `
+          <h4>${module.moduleName}</h4>
+          <p>${module.moduleDescription}</p>
+          <video id="video-${index}" controls onclick="playVideoInFullScreen(${index})">
+            <source src="/Uploads/${module.video.split('\\').pop()}" type="video/mp4">
+          </video>
+          <hr>
+        `;
+      });
+
+      document.getElementById("courseDetails").innerHTML = `
+        <p><strong>Name:</strong> ${course.name}</p>
+        <p><strong>Description:</strong> ${course.description}</p>
+        <p><strong>Introduction:</strong> ${course.introduction}</p>
+        <p><strong>Track:</strong> ${course.track}</p>
+        <p><strong>Instructor:</strong> ${course.instructorName}</p>
+        <p><strong>Duration:</strong> ${course.duration}</p>
+        ${videosHtml}
+      `;
+
+      document.getElementById("video-0").style.display = "block";
+      setupVideoCompletion(course.modules.length);
+    } catch (err) {
+      document.getElementById("courseDetails").innerHTML = `<p style="color:red;">${err.message}</p>`;
+    }
+  }
+
+  loadCourse();
+  handleUnlockingSecondVideo(enrollmentId);
+
+  function openForm() {
+    document.getElementById("enrollForm").style.display = "flex";
+    startCamera();
+  }
+
+  function closeForm() {
+    document.getElementById("enrollForm").style.display = "none";
+    stopCamera();
+  }
+
+  async function startCamera() {
+    const video = document.getElementById("video");
+    const statusElement = document.getElementById("face-detection-status");
+
+    try {
+      await loadFaceApiModels();
+      statusElement.textContent = "Models loaded. Accessing camera...";
+      statusElement.style.color = "#404040";
+
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      video.srcObject = stream;
+      console.log("Webcam stream attached to video element");
+
+      video.onloadedmetadata = () => {
+        video.play();
+        console.log("Video playback started");
+        statusElement.textContent = "Camera ready. Detecting face...";
+        startFaceDetection(video);
+      };
+
+      video.onerror = (err) => {
+        console.error("Video element error:", err);
+        statusElement.textContent = "Error playing video: " + err.message;
+        statusElement.style.color = "red";
+      };
+    } catch (err) {
+      console.error("Start camera error:", err);
+      statusElement.textContent = `Error: ${err.message}`;
+      statusElement.style.color = "red";
+      alert(`Failed to start camera or load models: ${err.message}`);
+    }
+  }
+
+  function stopCamera() {
+    const video = document.getElementById("video");
+    const stream = video.srcObject;
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      video.srcObject = null;
+      console.log("Webcam stream stopped");
+      clearInterval(faceDetectionInterval); // Stop face detection
+    }
+  }
+
+  function startFaceDetection(video) {
+    const canvas = document.getElementById("canvas");
+    const displaySize = { width: video.videoWidth, height: video.videoHeight };
+    faceapi.matchDimensions(canvas, displaySize);
+
+    const snapButton = document.getElementById("snap");
+    const statusElement = document.getElementById("face-detection-status");
+
+    faceDetectionInterval = setInterval(async () => {
+      try {
+        const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+          .withFaceLandmarks();
+        
+        if (detections.length > 0) {
+          statusElement.textContent = "Face detected!";
+          statusElement.style.color = "green";
+          snapButton.disabled = false;
+          // Draw landmarks on canvas for visual feedback during detection
+          const resizedDetections = faceapi.resizeResults(detections, displaySize);
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          faceapi.draw.drawDetections(canvas, resizedDetections);
+          faceapi.draw.drawFaceLandmarks(canvas, resizedDetections);
+        } else {
+          statusElement.textContent = "No face detected. Please adjust your position.";
+          statusElement.style.color = "red";
+          snapButton.disabled = true;
+          canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+        }
+      } catch (err) {
+        console.error("Face detection error:", err);
+        statusElement.textContent = `Face detection error: ${err.message}`;
+        statusElement.style.color = "red";
+        snapButton.disabled = true;
+      }
+    }, 100);
+  }
+
+  document.getElementById("snap").addEventListener("click", () => {
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    clearInterval(faceDetectionInterval); // Stop face detection
+    console.log("Face detection stopped, interval cleared"); // Add this log
+    alert("Face captured!");
+    document.getElementById("submitBtn").style.display = "block";
+  });
+
+  async function submitStudentDetails() {
+    const fullName = document.getElementById("fullName").value.trim();
+    const age = document.getElementById("age").value.trim();
+    const degree = document.getElementById("degree").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const imageData = document.getElementById("canvas").toDataURL("image/png");
+
+    if (!fullName || !age || !degree || !phone) {
+      alert("Please fill in all fields.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/enrollments/update/${enrollmentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ fullName, age, degree, phone, imageData, courseId })
+      });
+
+      if (!res.ok) throw new Error("Enrollment failed");
+
+      alert("Enrollment successful! Redirecting to learning session...");
+      closeForm();
+      const firstVideoUrl = document.querySelector("#video-0 source").src;
+      window.location.href = `emotional.html?courseId=${courseId}&videoUrl=${encodeURIComponent(firstVideoUrl)}`;
+    } catch (err) {
+      alert("Error: " + err.message);
+    }
+  }
+
+  function setupVideoCompletion(totalModules) {
+    let currentModule = 0;
+    const videos = document.querySelectorAll("video");
+
+    videos.forEach((video, index) => {
+      video.addEventListener("ended", () => {
+        if (currentModule < totalModules - 1) {
+          currentModule++;
+          const nextVideo = document.getElementById(`video-${currentModule}`);
+          nextVideo.style.display = "block";
+          markVideoAsComplete(enrollmentId, video.src);
+        }
+      });
+    });
+  }
+
+  function playVideoInFullScreen(index) {
+    const video = document.getElementById(`video-${index}`);
+    if (video.requestFullscreen) video.requestFullscreen();
+    else if (video.webkitRequestFullscreen) video.webkitRequestFullscreen();
+    else if (video.msRequestFullscreen) video.msRequestFullscreen();
+  }
+
+  function markVideoAsComplete(enrollmentId, videoUrl) {
+    fetch(`/api/enrollments/${enrollmentId}/complete`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ videoUrl })
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Video marked as completed:", data);
+        updateProgress(enrollmentId);
+      })
+      .catch((err) => {
+        console.error("Error marking video as completed:", err);
+      });
+  }
+
+  function updateProgress(enrollmentId) {
+    fetch(`/api/enrollments/${enrollmentId}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        const enrollment = data;
+        if (!enrollment || !enrollment.course || !Array.isArray(enrollment.course.videos)) {
+          console.error("Enrollment or course data is missing or invalid.");
+          return;
+        }
+        const totalVideos = enrollment.course.videos.length;
+        const completedVideos = enrollment.completedVideos.length;
+        const progressPercent = Math.floor((completedVideos / totalVideos) * 100);
+
+        const progressBar = document.querySelector(`#progress-bar-${enrollmentId}`);
+        if (progressBar) {
+          progressBar.style.width = `${progressPercent}%`;
+        }
+
+        const progressText = document.querySelector(`#progress-text-${enrollmentId}`);
+        if (progressText) {
+          progressText.innerText = `Progress: ${progressPercent}%`;
+        }
+      })
+      .catch((err) => {
+        console.error("Error fetching enrollment data:", err);
+      });
+  }
+
+  function handleUnlockingSecondVideo(enrollmentId) {
+    fetch(`/api/enrollments/${enrollmentId}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        const enrollment = data;
+        const secondVideoUrl = enrollment.course.videos[1]?.url;
+
+        if (secondVideoUrl && enrollment.completedVideos.includes(secondVideoUrl)) {
+          const firstVideoUrl = enrollment.course.videos[0].url;
+          fetch(`/api/enrollments/${enrollmentId}/complete`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ videoUrl: firstVideoUrl }),
+          })
+            .then((res) => res.json())
+            .then(() => {
+              updateProgress(enrollmentId);
+            })
+            .catch((err) => {
+              console.error("Error marking first video as completed:", err);
+            });
+        }
+      })
+      .catch((err) => {
+        console.error("Error fetching enrollment data:", err);
+      });
+  }
+</script>
+</body>
+</html>

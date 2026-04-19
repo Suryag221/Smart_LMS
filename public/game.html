@@ -1,0 +1,19 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Energy Booster Game</title>
+</head>
+<body>
+    <h2>Click the button fast!</h2>
+    <button onclick="boost()">Click me!</button>
+    <p id="result"></p>
+    <script>
+        let count = 0;
+        function boost() {
+            count++;
+            document.getElementById('result').innerText = "Energy boosted! Clicks: " + count;
+        }
+    </script>
+</body>
+</html>

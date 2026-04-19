@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Instructor Dashboard</title>
+  <style>
+    body {
+      font-family: century gothic;
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+    }
+
+    .container {
+      background-color: #ffffff;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 5px 5px 5px rgba(0, 0, 0, 0.1);
+      width: 90%;
+      max-width: 800px;
+    }
+
+    h2, h3 {
+      text-align: center;
+      color: #404040;
+      margin-bottom: 20px;
+    }
+
+    .profile-info {
+      margin-bottom: 30px;
+      font-size: 16px;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    .profile-info p {
+      margin: 8px 0;
+    }
+    .courses-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-spacing: 0 10px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .courses-table th, .courses-table td {
+      padding: 12px;
+      border: 1px solid #4a4949;
+      text-align: center;
+      background: #f9f6fd;
+    }
+
+    .courses-table th {
+      background-color: #b9a5e2;
+      width: 20px;
+    }
+    td {
+        font-size: 16px;
+        color: #333;
+        width: 20px;
+    }
+    th:nth-child(1), td:nth-child(1) {
+        width: 100px;
+        text-align: justify; /* Set first column (Course Title) wider */
+    }
+    th:nth-child(2), td:nth-child(2) {
+        width: 400px;
+        text-align: justify; 
+    }
+
+    th:nth-child(3), td:nth-child(3) {
+        width: 100px;
+    }
+    .arrow-link {
+      text-decoration: none;
+      font-size: 24px;
+      color: #9484b5;
+      font-weight: bold;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .arrow-link:hover {
+      transform: translateX(5px);
+      color: #6f6388;
+    }
+
+    button {
+      padding: 14px;
+      background-color: #b9a5e2;
+      color: #404040;
+      border: none;
+      border-radius: 8px;
+      margin-top: 20px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      font-size: 16px;
+      width: 40%;
+      display: block;
+      margin: 20px auto;
+    }
+
+    button:hover {
+      background-color: #a795cb;
+      font-weight: bold;
+    }
+  
+    #course-form-container {
+      margin-top: 20px;
+    }
+
+    input, textarea, select{
+      width: 97%;
+      padding: 12px;
+      margin-bottom: 16px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+      font-family: "Century Gothic", sans-serif;
+      background-color: #fff;
+    }
+    select{
+      width:100%;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    #other-track-input {
+      margin-top: 10px;
+      display: none;
+      width: 97%;
+    }
+    #other-track {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+      transition: border-color 0.3s;
+      font-family: 'Century Gothic', sans-serif;
+    }
+
+    form {
+      margin-top: 20px;
+    }
+
+    hr {
+      margin: 30px 0;
+    }
+    
+    /* Submit Button */
+    .submitbtn {
+      background-color: #b9a5e2;  /* Green for Submit */
+      color: #404040;
+      width: 20%;
+      display: block;
+      margin: 20px auto;
+    }
+
+    .submitbtn:hover {
+      background-color: #a795cb;  /* Darker green on hover */
+    }
+    .logout-btn {
+      background-color: #f88989;
+      width: 20%;
+      display: block;
+      margin: 20px auto;
+    }
+
+    .logout-btn:hover {
+      background-color: #f95d5d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2 id="welcome-msg">Welcome, Username</h2>
+
+    <div class="profile-info">
+      <p><strong>Username:</strong> <span id="username">Loading...</span></p>
+      <p><strong>Email:</strong> <span id="email">Loading...</span></p>
+      <p><strong>Role:</strong> <span id="role">Loading...</span></p>
+    </div>
+
+    <hr>
+
+    <h3>My Courses</h3>
+    <table class="courses-table" id="courses-table">
+      <thead>
+        <tr>
+          <th>Course Title</th>
+          <th>Description</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Dynamically filled -->
+      </tbody>
+    </table>
+
+    <hr>
+
+    <!-- Create Course Button -->
+    <button onclick="toggleCreateCourseForm()">Create New Course</button>
+    <div id="course-form-container" style="display:none; margin-top: 20px;">
+      <form id="course-form" enctype="multipart/form-data">
+        <input type="text" id="name" placeholder="Course Name" required><br><br>
+        <textarea id="description" placeholder="Course Description" required></textarea><br><br>
+        
+          <select id="track" required onchange="showOtherTrackInput()">
+            <option value="">-- Select Track --</option>
+            <option value="Fullstack">Fullstack</option>
+            <option value="DataScience">Data Science</option>
+            <option value="UIUX">UI/UX</option>
+            <option value="AIML">AI/ML</option>
+            <option value="Other">Other</option>
+          </select><br><br>
+
+          <select id="level" required>
+            <option value="">-- Select Level --</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select><br><br>
+      
+          <div id="other-track-input" style="display:none;">
+            <input type="text" id="other-track" placeholder="Please specify the track" /><br><br>
+          </div>
+        <input type="text" id="duration" placeholder="Duration (e.g., 4 weeks)" required><br><br>
+        <input type="text" id="introduction" placeholder="Introduction (e.g., Overview of the course)" required><br><br>
+        <!-- Modules Section -->
+        <label>Modules:</label><br>
+        <div id="modules-container">
+          <!-- Module Template -->
+        </div>
+        <button type="button" onclick="addModule()">+ Add Module</button><br><br>
+        
+        <!-- Upload PDF/PPT for the Entire Course -->
+        <label>Upload Course PDF/PPT/Word File:</label>
+        <input type="file" name="courseFiles" accept=".pdf, .ppt, .pptx, .doc, .docx"><br><br>
+
+        <button type="submit" class="submitbtn">Submit</button>
+      </form>
+    </div>
+    
+    <hr>
+
+    <!-- Logout Button -->
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <script>
+    async function loadProfile() {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        alert("Unauthorized. Please login.");
+        window.location.href = "/login.html";
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/auth/profile", {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          alert("Session expired or invalid. Please login again.");
+          localStorage.removeItem("token");
+          window.location.href = "/login.html";
+        } else {
+          document.getElementById("username").textContent = data.username;
+          document.getElementById("email").textContent = data.email;
+          document.getElementById("role").textContent = data.role;
+          document.getElementById("welcome-msg").textContent = `Welcome, ${data.username}`;
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+
+    async function loadCourses() {
+      const token = localStorage.getItem("token");
+
+      try {
+        const res = await fetch("/api/courses/my-courses", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        const tableBody = document.querySelector("#courses-table tbody");
+        tableBody.innerHTML = "";
+          
+        if (res.ok) {
+          if (data.length === 0) {
+            // No courses available
+            const row = document.createElement("tr");
+            row.innerHTML = `
+              <td colspan="3">No courses available yet.</td>
+            `;
+            tableBody.appendChild(row);
+          } else {
+            data.forEach(course => {
+              const row = document.createElement("tr");
+              row.innerHTML = `
+                <td>${course.name}</td>
+                <td>${course.description}</td>
+                <td>
+                  <a href="coursedetails.html?id=${course._id}" class="arrow-link">
+                    &#10148;
+                  </a>
+                </td>
+              `;
+              tableBody.appendChild(row);
+            });
+          }
+        } else {
+          alert("Failed to load courses");
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+
+    function toggleCreateCourseForm() {
+      const formContainer = document.getElementById("course-form-container");
+      formContainer.style.display = formContainer.style.display === "none" || formContainer.style.display === "" ? "block" : "none";
+    }
+
+    // Function to show or hide the 'other' track input field
+    function showOtherTrackInput() {
+      const trackSelect = document.getElementById('track');
+      const otherTrackInput = document.getElementById('other-track-input');
+      
+      if (trackSelect.value === 'Other') {
+        otherTrackInput.style.display = 'block'; // Show the input field
+      } else {
+        otherTrackInput.style.display = 'none'; // Hide the input field
+      }
+    }
+
+
+    async function createCourse(e) {
+      e.preventDefault();
+
+      const token = localStorage.getItem("token");
+      const name = document.getElementById("name").value.trim();
+      const description = document.getElementById("description").value.trim();
+      let track = document.getElementById("track").value;
+
+      // If "Other" is selected, use the text input value
+      if (track === "Other") {
+        track = document.getElementById("other-track").value.trim();
+      }
+
+      const duration = document.getElementById("duration").value.trim();
+      const introduction = document.getElementById("introduction").value.trim();
+      const level = document.getElementById("level").value;
+
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('description', description);
+      formData.append('track', track);
+      formData.append('duration', duration);
+      formData.append('introduction', introduction);
+      formData.append("level", level);
+
+
+      // Add videos from the video input fields
+      const videoInputs = document.querySelectorAll(".video-url");
+      videoInputs.forEach(input => {
+        const files = input.files;  // Get all selected files
+        Array.from(files).forEach(file => {
+          formData.append('videos', file);  // Append video file
+        });
+      });
+
+      const modules = [];
+      const moduleBlocks = document.querySelectorAll(".module-block");
+      moduleBlocks.forEach(block => {
+        const moduleName = block.querySelector(".module-name").value.trim();
+        const moduleDescription = block.querySelector(".module-description").value.trim();
+        const video = block.querySelector(".module-video").files;
+        if (moduleName && moduleDescription) {
+          const moduleFiles = block.querySelector(".module-video").files;
+          const moduleVideos = [];
+          Array.from(moduleFiles).forEach(file => {
+            moduleVideos.push(file);
+          });
+
+          modules.push({
+          moduleName,
+          moduleDescription,
+          moduleVideos // array
+        });    
+        }
+      });
+
+
+       // Check if modules array is empty
+      if (modules.length === 0) {
+        alert("Please add at least one module.");
+        return;
+      }
+
+      // Append modules data separately as individual files in FormData
+      modules.forEach((module, index) => {
+        module.moduleVideos.forEach((video, videoIndex) => {
+          formData.append(`module_${index}_video_${videoIndex}`, video);
+        });
+      });
+
+      formData.append('modules', JSON.stringify(modules));
+
+      try {
+        const res = await fetch("/api/courses/create", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          alert("Course created successfully!");
+          document.getElementById("course-form").reset();
+          toggleCreateCourseForm(); // Hide form after submitting
+          loadCourses();
+        } else {
+          alert("Failed to create course: " + data.message);
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+    function addVideoField() {
+      const container = document.getElementById("video-list");
+      const input = document.createElement("input");
+      input.type = "file";  // Change input type to file
+      input.className = "video-url";  // Keep the class for easy selection
+      input.accept = "video/*";  // Accept video files only
+      input.multiple = true;  // Allow multiple files
+      container.appendChild(document.createElement("br"));
+      container.appendChild(input);
+    }
+
+
+    function addModule() {
+      const container = document.getElementById("modules-container");
+      const moduleDiv = document.createElement("div");
+      moduleDiv.className = "module-block";
+      moduleDiv.innerHTML = `
+        <input type="text" placeholder="Module Name" class="module-name" required><br>
+        <textarea placeholder="Module Description" class="module-description" required></textarea><br>
+        <input type="file" name="moduleVideos" class="module-video" accept="video/*" multiple required><br><br>
+      `;
+      container.appendChild(moduleDiv);
+    }
+
+    function logout() {
+      localStorage.removeItem("token");
+      alert("You have been logged out.");
+      window.location.href = "/index.html";
+    }
+
+    document.getElementById("course-form").addEventListener("submit", createCourse);
+
+    window.onload = () => {
+      loadProfile();
+      loadCourses();
+    };
+
+  </script>
+</body>
+</html>

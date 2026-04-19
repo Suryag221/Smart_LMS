@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Instructor Upgrade Request</title>
+  <style>
+    body {
+      font-family: Century Gothic;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      color: #333;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 50px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      text-align: center;
+      color: #4a425a;
+      margin-bottom: 40px;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    input, textarea {
+      width: 95%;
+      padding: 12px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    button {
+      background-color: #b9a5e2;
+      color: #404040;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background-color 0.3s ease;
+      text-decoration: none;
+      display: block;
+      width: 35%;
+      margin: 20px auto;
+    }
+
+    button:hover {
+      background-color: #a795cb;
+      font-weight: bold;
+    }
+
+    .disabled-button {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #thankYouMessage {
+      display: none;
+      text-align: center;
+      font-size: 1.2rem;
+      color: #4a425a;
+      padding-top: 5px;
+    }
+
+    #viewFormButtonWrapper {
+      text-align: center;
+      display: none;
+      padding-top: 0px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Instructor Upgrade Form</h2>
+    <form id="instructorUpgradeForm">
+      <!-- Full Name -->
+      <div class="field">
+        <label for="fullName">Full Name:</label>
+        <input type="text" name="fullName" id="fullName" placeholder="Full Name" required />
+      </div>
+
+      <!-- Age -->
+      <div class="field">
+        <label for="age">Age:</label>
+        <input type="number" name="age" id="age" placeholder="Age" required min="18" />
+      </div>
+
+      <!-- Qualification -->
+      <div class="field">
+        <label for="qualification">Qualification:</label>
+        <input type="text" name="qualification" id="qualification" placeholder="Qualification" required />
+      </div>
+
+      <!-- Experience -->
+      <div class="field">
+        <label for="experience">Teaching Experience:</label>
+        <input type="text" name="experience" id="experience" placeholder="Teaching Experience (e.g., 2 years)" required />
+      </div>
+
+      <!-- Specialization -->
+      <div class="field">
+        <label for="specialization">Specialization:</label>
+        <input type="text" name="specialization" id="specialization" placeholder="Specialization (e.g., AI, UI/UX)" required />
+      </div>
+
+      <!-- Description -->
+      <div class="field">
+        <label for="description">Why do you want to become an instructor?</label>
+        <textarea name="description" id="description" placeholder="Describe your motivation" required></textarea>
+      </div>
+
+      <!-- Resume (File Upload) -->
+      <div class="field">
+        <label for="resume">Resume (Upload File):</label>
+        <input type="file" name="resume" id="resume" accept=".pdf,.doc,.docx" required />
+      </div>
+
+      <!-- Teaching Video (File Upload or URL) -->
+      <div class="field">
+        <label for="video">Teaching Video (Upload File or Provide Link):</label>
+        <input type="file" name="video" id="video" accept="video/*" />
+        <input type="url" name="videoLink" id="videoLink" placeholder="Or Provide a Link" />
+      </div>
+
+      <!-- Certifications (Optional) -->
+      <div class="field">
+        <label for="certifications">Certifications:</label>
+        <input type="text" name="certifications" id="certifications" placeholder="Certifications" />
+      </div>
+
+      <!-- Phone Number -->
+      <div class="field">
+        <label for="phone">Phone Number:</label>
+        <input type="tel" name="phone" id="phone" placeholder="Phone Number" required />
+      </div>
+
+      <!-- Hidden Status -->
+      <input type="hidden" name="status" value="pending" />
+
+      <button type="submit" id="submitButton">Submit Request</button>
+    </form>
+
+    <div id="thankYouMessage">
+      <p>Thank you for your instructor request! Our team will review it soon.</p>
+    </div>
+
+    <div id="viewFormButtonWrapper">
+      <button onclick="window.location.href='/my-requests.html'">View Submitted Request</button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        // If not logged in, redirect to login page
+        window.location.href = "/login.html";
+        return;
+      }
+
+      try {
+        // Check if the user has already submitted the request
+        const response = await fetch("http://localhost:5000/api/instructor-request/check-existing", {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
+        });
+
+        const result = await response.json();
+        console.log(result);
+        if (result.exists) {
+          // User has already submitted, hide form and show thank you message
+          document.getElementById("instructorUpgradeForm").style.display = "none";
+          document.getElementById("thankYouMessage").style.display = "block";
+          document.getElementById("viewFormButtonWrapper").style.display = "block";
+        } else {
+          // User hasn't submitted, show the form
+          document.getElementById("instructorUpgradeForm").style.display = "block";
+          document.getElementById("thankYouMessage").style.display = "none";
+        }
+      } catch (error) {
+        console.error("Error checking submission:", error);
+        alert("There was an issue checking your request status. Please try again later.");
+      }
+    });
+
+    const form = document.getElementById("instructorUpgradeForm");
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("You must be logged in!");
+        return window.location.href = "/login.html";
+      }
+
+      const formData = new FormData(this);
+
+      try {
+        const res = await fetch("/api/instructor-request/instructor-upgrade", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${token}`
+          },
+          body: formData
+        });
+
+        const result = await res.json();
+
+        if (res.ok) {
+          alert("Upgrade request submitted successfully!");
+
+          // Hide form & show thank you message
+          form.style.display = "none";
+          document.getElementById("thankYouMessage").style.display = "block";
+
+          // Redirect after 2 seconds
+          setTimeout(() => {
+            window.location.href = "/my-requests.html";
+          }, 2000);
+        } else {
+          alert(result.message || "Something went wrong!");
+        }
+      } catch (err) {
+        console.error("Error:", err);
+        alert("Server error. Please try again later.");
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Assessment</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Century Gothic', sans-serif;
+            background: linear-gradient(to right, #c0aee5, #f1edf9);
+            color: #404040;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .assessment-container {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #ccc;
+            width: 100%;
+            max-width: 900px;
+            margin: 20px;
+            box-shadow: 5px 5px 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background: #ffffff;
+            padding: 1.5rem;
+            border-bottom: 1px solid #ccc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        h1, h2, h3 {
+            color: #404040;
+        }
+        .timer {
+            color: #b9a5e2;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+        .progress-bar {
+            height: 8px;
+            background-color: #f1edf9;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #b9a5e2;
+            transition: width 0.3s ease;
+        }
+        .section {
+            padding: 2rem;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .input-field {
+            background: #ffffff;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 12px;
+            color: #404040;
+            width: 100%;
+            box-sizing: border-box;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #b9a5e2;
+            box-shadow: 0 0 0 3px rgba(185, 165, 226, 0.2);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 12px 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: background-color 0.3s ease, transform 0.2s ease, opacity 0.3s ease;
+            background: #b9a5e2;
+            color: #404040;
+            cursor: pointer;
+        }
+        .btn:hover:not(:disabled) {
+            background: #a795cb;
+            transform: translateY(-2px);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-primary {
+            background: #b9a5e2;
+            color: #404040;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: #a795cb;
+        }
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #404040;
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: #d1d5db;
+        }
+        .btn-success {
+            background: #b9a5e2;
+            color: #404040;
+        }
+        .btn-success:hover:not(:disabled) {
+            background: #a795cb;
+        }
+        .btn-exit {
+            background: #e5e7eb;
+            color: #404040;
+        }
+        .btn-exit:hover:not(:disabled) {
+            background: #d1d5db;
+        }
+        .btn-retry {
+            background: #b9a5e2;
+            color: #404040;
+        }
+        .btn-retry:hover:not(:disabled) {
+            background: #a795cb;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: #f1edf9;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: border-color 0.3s ease, background-color 0.3s ease;
+        }
+        .option-label:hover {
+            border-color: #b9a5e2;
+            background: #e5e7eb;
+        }
+        .option-label input:checked + span {
+            color: #b9a5e2;
+            font-weight: bold;
+        }
+        .custom-radio {
+            accent-color: #b9a5e2;
+        }
+        a {
+            color: #373144;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+        a:hover {
+            color: #b9a5e2;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            animation: fadeIn 0.3s ease;
+        }
+        .overlay.show {
+            display: flex;
+        }
+        .modal-content {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid #ccc;
+            box-shadow: 5px 5px 5px rgba(0, 0, 0, 0.1);
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        .info-list {
+            text-align: left;
+            margin: 1rem 0;
+            padding: 0.5rem;
+            background: #f1edf9;
+            border-radius: 8px;
+        }
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+            color: #404040;
+        }
+        .private-mode-warning {
+            background: #e5e7eb;
+            color: #404040;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem auto;
+            max-width: 900px;
+            text-align: center;
+            display: none;
+        }
+        .private-mode-warning.show {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        *::-webkit-scrollbar {
+            width: 8px;
+        }
+        *::-webkit-scrollbar-track {
+            background: #f1edf9;
+            border-radius: 8px;
+        }
+        *::-webkit-scrollbar-thumb {
+            background: #b9a5e2;
+            border-radius: 8px;
+            border: 2px solid #f1edf9;
+        }
+        *::-webkit-scrollbar-thumb:hover {
+            background: #a795cb;
+        }
+        .results-card {
+            background: #f1edf9;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        .score-container {
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 5px 5px 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: conic-gradient(#b9a5e2 calc(var(--percentage) * 3.6deg), #e5e7eb 0);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .score-circle::before {
+            content: '';
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: #ffffff;
+            border-radius: 50%;
+        }
+        .score-text {
+            position: relative;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #404040;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        .status-pass {
+            background-color: #b9a5e2;
+            color: #404040;
+        }
+        .status-fail {
+            background-color: #e5e7eb;
+            color: #404040;
+        }
+        .no-select {
+            user-select: none;
+        }
+        .animate-slide-in {
+            animation: slideIn 0.5s ease;
+        }
+        .hidden {
+            display: none !important;
+        }
+        /* Enhanced Alert Styles */
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            animation: slideIn 0.3s ease;
+        }
+        .alert-danger {
+            background-color: #fee2e2;
+            border-left: 4px solid #dc2626;
+            color: #dc2626;
+        }
+        .alert-warning {
+            background-color: #fef3c7;
+            border-left: 4px solid #d97706;
+            color: #d97706;
+        }
+        .alert-success {
+            background-color: #d1fae5;
+            border-left: 4px solid #059669;
+            color: #059669;
+        }
+        .alert-info {
+            background-color: #dbeafe;
+            border-left: 4px solid #2563eb;
+            color: #2563eb;
+        }
+        .alert-icon {
+            margin-right: 0.75rem;
+            font-size: 1.25rem;
+        }
+        .alert-close {
+            margin-left: auto;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 1.25rem;
+        }
+        /* Violation Counter */
+        .violation-counter {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background-color: #dc2626;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+            z-index: 1000;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        /* Option Selection Feedback */
+        .option-selected {
+            box-shadow: 0 0 0 3px rgba(185, 165, 226, 0.5);
+            background-color: #e5e7eb;
+        }
+        /* Mouse Movement Tracking */
+        .mouse-path {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+        }
+        .mouse-point {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: rgba(220, 38, 38, 0.5);
+            transform: translate(-50%, -50%);
+        }
+        @media (max-width: 640px) {
+            .assessment-container {
+                margin: 10px;
+            }
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            .modal-content {
+                width: 95%;
+            }
+            .score-circle {
+                width: 100px;
+                height: 100px;
+            }
+            .score-circle::before {
+                width: 80px;
+                height: 80px;
+            }
+            .score-text {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="privateModeWarning" class="private-mode-warning">
+        <i class="fas fa-exclamation-triangle mr-2"></i>
+        You are using a private/incognito tab. Please open this assessment in a regular browser tab to proceed.
+    </div>
+    <div id="violationCounter" class="violation-counter hidden">0</div>
+    <div id="warningOverlay" class="overlay">
+        <div class="modal-content">
+            <i class="fas fa-exclamation-triangle text-red-500 text-4xl mb-4"></i>
+            <h2 class="text-2xl font-bold text-[#404040] mb-4">Assessment Paused</h2>
+            <p class="text-lg text-[#404040] mb-4 text-center" id="warningMessage"></p>
+            <div class="modal-buttons">
+                <button onclick="resumeFullscreen()" class="btn btn-primary">
+                    <i class="fas fa-expand"></i> Resume Full-Screen
+                </button>
+            </div>
+        </div>
+    </div>
+    <div id="confirmationModal" class="overlay">
+        <div class="modal-content">
+            <i id="modalIcon" class="fas fa-info-circle text-[#b9a5e2] text-3xl mb-4"></i>
+            <h2 id="modalTitle" class="text-xl font-bold text-[#404040] mb-4">Confirmation Required</h2>
+            <p id="modalMessage" class="text-[#404040] mb-4"></p>
+            <div id="infoList" class="info-list hidden">
+                <div class="info-item"><i class="fas fa-map"></i><span id="infoGeolocation"></span></div>
+                <div class="info-item"><i class="fas fa-network-wired"></i><span id="infoIpAddress"></span></div>
+                <div class="info-item"><i class="fas fa-wifi"></i><span id="infoConnectivity"></span></div>
+                <div class="info-item"><i class="fas fa-chevron-right"></i><span id="infoBrowser"></span></div>
+                <div class="info-item"><i class="fas fa-mobile-alt"></i><span id="infoDevice"></span></div>
+            </div>
+            <div class="modal-buttons">
+                <button id="modalConfirm" class="btn btn-primary">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+                <button id="modalCancel" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+    <div id="violationAlertModal" class="overlay">
+        <div class="modal-content">
+            <i class="fas fa-exclamation-circle text-red-500 text-3xl mb-4"></i>
+            <h2 class="text-xl font-bold text-[#404040] mb-4">Violation Detected</h2>
+            <p class="text-[#404040] mb-4" id="violationMessage"></p>
+            <div class="modal-buttons">
+                <button onclick="closeViolationAlert()" class="btn btn-primary">
+                    <i class="fas fa-check"></i> Acknowledge
+                </button>
+            </div>
+        </div>
+    </div>
+    <div id="mousePath" class="mouse-path"></div>
+    <div class="assessment-container" id="assessmentContainer">
+        <div class="header">
+            <h1 class="text-xl font-bold">Course Assessment</h1>
+            <div class="flex items-center gap-4">
+                <div id="timer" class="timer hidden"></div>
+                <div id="progressCounter" class="text-sm text-[#404040]"></div>
+            </div>
+        </div>
+        <div class="section">
+            <div id="alertContainer" class="mb-4"></div>
+            <div class="course-input-section animate-slide-in">
+                <h2 class="text-lg font-semibold mb-4"><i class="fas fa-book mr-2"></i> Start Your Assessment</h2>
+                <input type="text" id="courseName" class="input-field" placeholder="Enter Course Name (e.g., Full Stack Web Development)" aria-label="Course Name">
+                <button id="startAssessmentButton" onclick="preAssessmentChecks()" class="btn btn-primary w-full mt-4">
+                    <i class="fas fa-play"></i> Start Assessment
+                </button>
+            </div>
+            <div class="question-container hidden animate-slide-in">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="question-header mb-6">
+                    <h2 class="question-text text-lg font-semibold text-[#b9a5e2]" id="questionText"></h2>
+                    <p class="question-meta text-sm text-[#404040] mt-2" id="questionMeta"></p>
+                </div>
+                <div class="options-container flex flex-col gap-3 mb-6" id="optionsContainer"></div>
+                <div class="navigation-buttons flex justify-between">
+                    <button onclick="prevQuestion()" class="btn btn-secondary" id="prevButton" disabled>
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button onclick="nextQuestion()" class="btn btn-primary" id="nextButton">
+                        Next <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="submit-section hidden animate-slide-in text-center">
+                <div class="loading-message hidden text-[#404040] mb-4" id="loadingMessage">
+                    <i class="fas fa-spinner fa-spin mr-2"></i> Submitting...
+                </div>
+                <div class="error-message hidden text-[#404040] mb-4" id="errorMessage"></div>
+                <div class="navigation-buttons flex justify-center gap-4">
+                    <button onclick="prevFromSubmit()" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button onclick="submitAssessment()" class="btn btn-success" id="submitButton">
+                        <i class="fas fa-check"></i> Submit Assessment
+                    </button>
+                    <button onclick="submitAssessment()" class="btn btn-retry hidden" id="retryButton">
+                        <i class="fas fa-redo"></i> Retry Submission
+                    </button>
+                </div>
+            </div>
+            <div class="results-container hidden animate-slide-in">
+                <div class="results-header mb-6 text-center">
+                    <div class="score-container">
+                        <div class="score-circle" id="scoreCircle">
+                            <span class="score-text" id="scoreText"></span>
+                        </div>
+                        <h2 class="text-xl font-bold text-[#b9a5e2]">Assessment Results</h2>
+                        <p class="results-status text-sm text-[#404040] mt-2" id="resultsStatus"></p>
+                    </div>
+                </div>
+                <div class="results-breakdown mb-6" id="resultsBreakdown"></div>
+                <div class="strengths-weaknesses grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="results-card">
+                        <h3 class="text-[#b9a5e2] font-medium"><i class="fas fa-star mr-2"></i> Strengths</h3>
+                        <div id="strengthsList" class="text-[#404040] mt-2"></div>
+                    </div>
+                    <div class="results-card">
+                        <h3 class="text-[#b9a5e2] font-medium"><i class="fas fa-exclamation-circle mr-2"></i> Weaknesses</h3>
+                        <div id="weaknessesList" class="text-[#404040] mt-2"></div>
+                    </div>
+                </div>
+                <div class="exit-button flex justify-center mt-4">
+                    <button onclick="confirmExit()" class="btn btn-exit">
+                        <i class="fas fa-sign-out-alt"></i> Exit
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const state = {
+            currentQuestionIndex: 0,
+            questions: [],
+            studentAnswers: {},
+            correctAnswers: {},
+            courseName: '',
+            violationCount: 0,
+            violationsLog: [],
+            isAssessmentActive: false,
+            overallTimer: null,
+            totalTime: 15 * 60,
+            activityTimeout: null,
+            lastMouseMove: Date.now(),
+            geolocation: null,
+            ipAddress: null,
+            browserInfo: null,
+            deviceInfo: null,
+            keyPressTimestamps: [],
+            sessionId: null,
+            isSubmitting: false,
+            correctCount: 0,
+            isPrivateMode: false,
+            mousePositions: [],
+            lastMousePosition: null,
+            screenRecordingDetected: false
+        };
+
+        const elements = {
+            courseInputSection: document.querySelector('.course-input-section'),
+            questionContainer: document.querySelector('.question-container'),
+            submitSection: document.querySelector('.submit-section'),
+            resultsContainer: document.querySelector('.results-container'),
+            loadingMessage: document.getElementById('loadingMessage'),
+            errorMessage: document.getElementById('errorMessage'),
+            warningOverlay: document.getElementById('warningOverlay'),
+            warningMessage: document.getElementById('warningMessage'),
+            confirmationModal: document.getElementById('confirmationModal'),
+            violationAlertModal: document.getElementById('violationAlertModal'),
+            violationMessage: document.getElementById('violationMessage'),
+            courseName: document.getElementById('courseName'),
+            questionText: document.getElementById('questionText'),
+            questionMeta: document.getElementById('questionMeta'),
+            optionsContainer: document.getElementById('optionsContainer'),
+            prevButton: document.getElementById('prevButton'),
+            nextButton: document.getElementById('nextButton'),
+            submitButton: document.getElementById('submitButton'),
+            retryButton: document.getElementById('retryButton'),
+            timer: document.getElementById('timer'),
+            progressFill: document.getElementById('progressFill'),
+            progressCounter: document.getElementById('progressCounter'),
+            scoreCircle: document.getElementById('scoreCircle'),
+            scoreText: document.getElementById('scoreText'),
+            resultsStatus: document.getElementById('resultsStatus'),
+            resultsBreakdown: document.getElementById('resultsBreakdown'),
+            strengthsList: document.getElementById('strengthsList'),
+            weaknessesList: document.getElementById('weaknessesList'),
+            privateModeWarning: document.getElementById('privateModeWarning'),
+            assessmentContainer: document.getElementById('assessmentContainer'),
+            startAssessmentButton: document.getElementById('startAssessmentButton'),
+            alertContainer: document.getElementById('alertContainer'),
+            violationCounter: document.getElementById('violationCounter'),
+            mousePath: document.getElementById('mousePath')
+        };
+
+        // Enhanced alert system
+        function showAlert(type, message, duration = 5000) {
+            const icons = {
+                danger: 'exclamation-circle',
+                warning: 'exclamation-triangle',
+                success: 'check-circle',
+                info: 'info-circle'
+            };
+            
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `
+                <i class="fas fa-${icons[type]} alert-icon"></i>
+                <span>${message}</span>
+                <button class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+            `;
+            
+            elements.alertContainer.appendChild(alert);
+            
+            if (duration > 0) {
+                setTimeout(() => {
+                    alert.remove();
+                }, duration);
+            }
+        }
+
+        async function detectPrivateMode() {
+            return new Promise(resolve => {
+                let isPrivate = false;
+                const testKey = 'assessment_private_test';
+                try {
+                    localStorage.setItem(testKey, 'test');
+                    localStorage.removeItem(testKey);
+                    if (navigator.storage && navigator.storage.estimate) {
+                        navigator.storage.estimate().then(estimate => {
+                            isPrivate = estimate.quota < 120000000;
+                            resolve(isPrivate);
+                        }).catch(() => resolve(false));
+                    } else {
+                        resolve(false);
+                    }
+                } catch {
+                    resolve(true);
+                }
+            });
+        }
+
+        async function handlePrivateModeCheck() {
+            state.isPrivateMode = await detectPrivateMode();
+            elements.privateModeWarning.classList.toggle('show', state.isPrivateMode);
+            elements.assessmentContainer.classList.toggle('hidden', state.isPrivateMode);
+            elements.startAssessmentButton.disabled = state.isPrivateMode;
+            if (!state.isPrivateMode) checkSavedResults();
+        }
+
+        function checkSavedResults() {
+            const savedEvaluation = localStorage.getItem('assessmentEvaluation');
+            if (savedEvaluation) {
+                elements.courseInputSection.classList.add('hidden');
+                elements.resultsContainer.classList.remove('hidden');
+                state.isAssessmentActive = false;
+                displayResults(JSON.parse(savedEvaluation));
+            }
+        }
+
+        async function hashData(data) {
+            try {
+                const msgBuffer = new TextEncoder().encode(data);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+                return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+            } catch {
+                return '';
+            }
+        }
+
+        function setCookie(name, value, hours) {
+            const expires = new Date(Date.now() + hours * 60 * 60 * 1000).toUTCString();
+            document.cookie = `${name}=${encodeURIComponent(value)};expires=${expires};path=/;SameSite=Strict;Secure`;
+        }
+
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            return parts.length === 2 ? decodeURIComponent(parts.pop().split(';').shift()) : null;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function updateProgress() {
+            const percentage = ((state.currentQuestionIndex + 1) / state.questions.length) * 100;
+            elements.progressFill.style.width = `${percentage}%`;
+            elements.progressCounter.textContent = `Question ${state.currentQuestionIndex + 1} of ${state.questions.length}`;
+        }
+
+        function startOverallTimer() {
+            clearInterval(state.overallTimer);
+            let timeLeft = state.totalTime;
+            elements.timer.classList.remove('hidden');
+            updateTimerDisplay(timeLeft);
+            state.overallTimer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay(timeLeft);
+                if (timeLeft <= 0) {
+                    clearInterval(state.overallTimer);
+                    logViolation('Time limit exceeded');
+                    submitAssessment(true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay(timeLeft) {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            elements.timer.textContent = `Time Left: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            elements.timer.style.color = timeLeft <= 60 ? '#a795cb' : '#b9a5e2';
+        }
+
+        function logViolation(message) {
+            state.violationCount++;
+            state.violationsLog.push({ timestamp: new Date().toISOString(), message });
+            
+            // Update violation counter
+            elements.violationCounter.textContent = state.violationCount;
+            elements.violationCounter.classList.remove('hidden');
+            
+            showViolationAlert(message);
+            
+            if (state.violationCount >= 8) {
+                elements.warningOverlay.classList.add('show');
+                elements.warningMessage.textContent = 'Assessment terminated due to excessive violations.';
+                clearInterval(state.overallTimer);
+                submitAssessment(true);
+            } else if (state.violationCount >= 5) {
+                elements.warningOverlay.classList.add('show');
+                elements.warningMessage.textContent = 'Too many violations detected. Please resume full-screen.';
+                clearInterval(state.overallTimer);
+            }
+            
+            // Show alert
+            showAlert('danger', `Violation: ${message}`);
+        }
+
+        function showViolationAlert(message) {
+            elements.violationMessage.textContent = `Violation: ${message}.`;
+            elements.violationAlertModal.classList.add('show');
+        }
+
+        function closeViolationAlert() {
+            elements.violationAlertModal.classList.remove('show');
+        }
+
+        function toggleTextSelection(disable) {
+            document.querySelector('.assessment-container').classList.toggle('no-select', disable);
+        }
+
+        function showConfirmationModal({ title, message, iconClass, onConfirm, onCancel, showInfo = false }) {
+            const modalTitle = document.getElementById('modalTitle');
+            const modalMessage = document.getElementById('modalMessage');
+            const modalIcon = document.getElementById('modalIcon');
+            const infoList = document.getElementById('infoList');
+            const confirmButton = document.getElementById('modalConfirm');
+            const cancelButton = document.getElementById('modalCancel');
+            
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modalIcon.className = `fas ${iconClass} text-[#b9a5e2] text-3xl mb-4`;
+            
+            if (showInfo) {
+                document.getElementById('infoGeolocation').textContent = state.geolocation ? `Lat ${state.geolocation.latitude.toFixed(4)}, Lon ${state.geolocation.longitude.toFixed(4)}` : 'Unknown';
+                document.getElementById('infoIpAddress').textContent = state.ipAddress || 'Unknown';
+                document.getElementById('infoConnectivity').textContent = navigator.onLine ? 'Stable' : 'Unstable';
+                document.getElementById('infoBrowser').textContent = state.browserInfo || 'Unknown';
+                document.getElementById('infoDevice').textContent = state.deviceInfo || 'Unknown';
+                infoList.classList.remove('hidden');
+                confirmButton.innerHTML = '<i class="fas fa-play"></i> Start';
+            } else {
+                infoList.classList.add('hidden');
+                confirmButton.innerHTML = '<i class="fas fa-check"></i> Confirm';
+            }
+            
+            const newConfirm = confirmButton.cloneNode(true);
+            const newCancel = cancelButton.cloneNode(true);
+            confirmButton.replaceWith(newConfirm);
+            cancelButton.replaceWith(newCancel);
+            
+            newConfirm.addEventListener('click', () => {
+                elements.confirmationModal.classList.remove('show');
+                onConfirm();
+            }, { once: true });
+            
+            newCancel.addEventListener('click', () => {
+                elements.confirmationModal.classList.remove('show');
+                onCancel();
+            }, { once: true });
+            
+            elements.confirmationModal.classList.add('show');
+            
+            // Add keyboard navigation
+            const handleKeyDown = (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    elements.confirmationModal.classList.remove('show');
+                    onCancel();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    elements.confirmationModal.classList.remove('show');
+                    onConfirm();
+                }
+            };
+            
+            document.addEventListener('keydown', handleKeyDown, { once: true });
+        }
+
+        async function checkSingleTab() {
+            state.sessionId = Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            sessionStorage.setItem('assessmentSession', state.sessionId);
+            let multipleTabsDetected = false;
+            
+            const storageHandler = (event) => {
+                if (event.key === 'assessmentSession' && event.newValue !== state.sessionId) {
+                    multipleTabsDetected = true;
+                }
+            };
+            
+            window.addEventListener('storage', storageHandler);
+            await new Promise(resolve => setTimeout(resolve, 500));
+            window.removeEventListener('storage', storageHandler);
+            sessionStorage.removeItem('assessmentSession');
+            
+            if (multipleTabsDetected) throw new Error('Multiple tabs detected');
+            return true;
+        }
+
+        function adjustQuestionDifficulty() {
+            const remainingQuestions = state.questions.slice(state.currentQuestionIndex + 1);
+            if (!remainingQuestions.length) return;
+            
+            const performanceRatio = state.correctCount / (state.currentQuestionIndex + 1) || 0;
+            const difficultyOrder = ['easy', 'medium', 'difficult'];
+            
+            remainingQuestions.sort((a, b) => {
+                if (performanceRatio > 0.7) {
+                    return difficultyOrder.indexOf(b.difficulty.toLowerCase()) - difficultyOrder.indexOf(a.difficulty.toLowerCase());
+                } else if (performanceRatio < 0.4) {
+                    return difficultyOrder.indexOf(a.difficulty.toLowerCase()) - difficultyOrder.indexOf(b.difficulty.toLowerCase());
+                }
+                return 0;
+            });
+            
+            state.questions = state.questions.slice(0, state.currentQuestionIndex + 1).concat(remainingQuestions);
+        }
+
+        function displayQuestion() {
+            const question = state.questions[state.currentQuestionIndex];
+            elements.questionText.textContent = `Question ${state.currentQuestionIndex + 1}: ${question.question}`;
+            elements.questionMeta.textContent = `Difficulty: ${question.difficulty} | Topic: ${question.topic}`;
+            elements.optionsContainer.innerHTML = '';
+            
+            ['A', 'B', 'C', 'D'].forEach(option => {
+                const label = document.createElement('label');
+                label.className = 'option-label';
+                if (state.studentAnswers[question.question_id] === option) {
+                    label.classList.add('option-selected');
+                }
+                
+                label.innerHTML = `
+                    <input type="radio" name="option" value="${option}" class="custom-radio" 
+                        ${state.studentAnswers[question.question_id] === option ? 'checked' : ''}>
+                    <span class="text-[#404040]">${option}: ${question.options[option]}</span>
+                `;
+                
+                // Add visual feedback on selection
+                label.addEventListener('click', () => {
+                    document.querySelectorAll('.option-label').forEach(el => el.classList.remove('option-selected'));
+                    label.classList.add('option-selected');
+                });
+                
+                elements.optionsContainer.appendChild(label);
+            });
+            
+            elements.prevButton.disabled = state.currentQuestionIndex === 0;
+            elements.nextButton.innerHTML = state.currentQuestionIndex === state.questions.length - 1
+                ? `Finish <i class="fas fa-check"></i>`
+                : `Next <i class="fas fa-arrow-right"></i>`;
+                
+            updateProgress();
+        }
+
+        function saveAnswer() {
+            const selectedOption = document.querySelector('input[name="option"]:checked');
+            if (selectedOption) {
+                const question = state.questions[state.currentQuestionIndex];
+                const previousAnswer = state.studentAnswers[question.question_id];
+                
+                if (previousAnswer && previousAnswer === state.correctAnswers[question.question_id] && 
+                    selectedOption.value !== state.correctAnswers[question.question_id]) {
+                    state.correctCount--;
+                } else if (selectedOption.value === state.correctAnswers[question.question_id] && 
+                          (!previousAnswer || previousAnswer !== state.correctAnswers[question.question_id])) {
+                    state.correctCount++;
+                }
+                
+                state.studentAnswers[question.question_id] = selectedOption.value;
+            }
+        }
+
+        async function preAssessmentChecks() {
+            if (state.isPrivateMode) {
+                showAlert('danger', 'Cannot start assessment in private mode.');
+                return;
+            }
+            
+            state.courseName = elements.courseName.value.trim();
+            if (!state.courseName) {
+                showAlert('danger', 'Please enter a course name.');
+                return;
+            }
+            
+            elements.loadingMessage.classList.remove('hidden');
+            
+            try {
+                await checkSingleTab();
+                
+                await new Promise((resolve, reject) => {
+                    showConfirmationModal({
+                        title: 'Allow Location Access',
+                        message: 'This assessment requires location access.',
+                        iconClass: 'fa-map-marker-alt',
+                        onConfirm: () => resolve(),
+                        onCancel: () => reject(new Error('Geolocation consent denied'))
+                    });
+                });
+                
+                state.geolocation = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(
+                        position => resolve({ 
+                            latitude: position.coords.latitude, 
+                            longitude: position.coords.longitude 
+                        }),
+                        () => reject(new Error('Geolocation access denied')),
+                        { timeout: 10000, enableHighAccuracy: true }
+                    );
+                });
+                
+                setCookie('assessment_geolocation', JSON.stringify(state.geolocation), 24);
+                
+                await new Promise((resolve, reject) => {
+                    showConfirmationModal({
+                        title: 'Connectivity Check',
+                        message: 'Verifying your internet connection.',
+                        iconClass: 'fa-wifi',
+                        onConfirm: () => resolve(),
+                        onCancel: () => reject(new Error('Connectivity check canceled'))
+                    });
+                });
+                
+                try {
+                    const ipResponse = await fetch('https://api.ipify.org?format=json', { 
+                        signal: AbortSignal.timeout(5000) 
+                    });
+                    state.ipAddress = (await ipResponse.json()).ip;
+                    setCookie('assessment_ip', state.ipAddress, 24);
+                } catch {
+                    state.ipAddress = 'Unknown';
+                }
+                
+                state.browserInfo = navigator.userAgent;
+                state.deviceInfo = `${navigator.platform} ${screen.width}x${screen.height}`;
+                setCookie('assessment_browser', state.browserInfo, 24);
+                setCookie('assessment_device', state.deviceInfo, 24);
+                
+                // Check for screen recording
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    state.screenRecordingDetected = devices.some(device => 
+                        device.label.toLowerCase().includes('screen') || 
+                        device.label.toLowerCase().includes('capture')
+                    );
+                    
+                    if (state.screenRecordingDetected) {
+                        logViolation('Screen recording software detected');
+                    }
+                } catch (error) {
+                    console.error('Media device check failed:', error);
+                }
+                
+                await new Promise((resolve, reject) => {
+                    showConfirmationModal({
+                        title: 'Assessment Ready',
+                        message: 'All checks completed. Click Start to begin.',
+                        iconClass: 'fa-check-circle',
+                        showInfo: true,
+                        onConfirm: () => resolve(),
+                        onCancel: () => reject(new Error('Final confirmation canceled'))
+                    });
+                });
+                
+                elements.loadingMessage.classList.add('hidden');
+                startAssessment();
+            } catch (error) {
+                elements.loadingMessage.classList.add('hidden');
+                showAlert('danger', error.message || 'Failed to start assessment.');
+            }
+        }
+
+        async function startAssessment() {
+            if (state.isPrivateMode) {
+                showAlert('danger', 'Cannot start assessment in private mode.');
+                return;
+            }
+            
+            try {
+                await document.documentElement.requestFullscreen();
+                state.isAssessmentActive = true;
+                toggleTextSelection(true);
+            } catch {
+                showAlert('danger', 'Full-screen mode is required.');
+                return;
+            }
+            
+            elements.courseInputSection.classList.add('hidden');
+            elements.questionContainer.classList.remove('hidden');
+            elements.loadingMessage.classList.remove('hidden');
+            
+            try {
+                const response = await fetch('http://localhost:5001/api/assessment/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ course_name: state.courseName }),
+                    signal: AbortSignal.timeout(10000)
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+                
+                const data = await response.json();
+                state.questions = shuffleArray(data.data.assessment.questions);
+                state.questions.forEach(q => {
+                    state.studentAnswers[q.question_id] = null;
+                    state.correctAnswers[q.question_id] = q.correct_answer;
+                });
+                
+                elements.loadingMessage.classList.add('hidden');
+                displayQuestion();
+                startOverallTimer();
+                startActivityMonitoring();
+            } catch (error) {
+                elements.loadingMessage.classList.add('hidden');
+                showAlert('danger', error.message || 'Error fetching questions.');
+                await exitFullscreen();
+            }
+        }
+
+        function prevQuestion() {
+            if (state.currentQuestionIndex > 0) {
+                saveAnswer();
+                state.currentQuestionIndex--;
+                displayQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            saveAnswer();
+            adjustQuestionDifficulty();
+            
+            if (state.currentQuestionIndex < state.questions.length - 1) {
+                state.currentQuestionIndex++;
+                displayQuestion();
+            } else {
+                elements.questionContainer.classList.add('hidden');
+                elements.submitSection.classList.remove('hidden');
+            }
+        }
+
+        function prevFromSubmit() {
+            elements.submitSection.classList.add('hidden');
+            elements.questionContainer.classList.remove('hidden');
+            state.currentQuestionIndex = state.questions.length - 1;
+            displayQuestion();
+        }
+
+        async function submitAssessment(isTimeExpired = false) {
+            if (state.isSubmitting) return;
+            state.isSubmitting = true;
+            
+            elements.loadingMessage.classList.remove('hidden');
+            elements.submitButton.disabled = true;
+            elements.retryButton.classList.add('hidden');
+            elements.errorMessage.classList.add('hidden');
+            
+            try {
+                const unanswered = Object.values(state.studentAnswers).filter(answer => !answer).length;
+                if (unanswered > 0 && !isTimeExpired) {
+                    throw new Error(`Please answer all ${unanswered} remaining questions.`);
+                }
+                
+                const submissionData = {
+                    course_name: state.courseName,
+                    student_answers: state.studentAnswers,
+                    correct_answers: state.correctAnswers,
+                    violations: state.violationCount,
+                    violations_log: state.violationsLog,
+                    terminated: isTimeExpired,
+                    geolocation: state.geolocation,
+                    ip_address: state.ipAddress,
+                    mouse_movements: state.mousePositions,
+                    screen_recording_detected: state.screenRecordingDetected
+                };
+                
+                const response = await fetch('http://localhost:5001/api/assessment/evaluate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(submissionData),
+                    signal: AbortSignal.timeout(10000)
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+                
+                const result = await response.json();
+                const evaluation = result.data.evaluation;
+                
+                localStorage.setItem('assessmentSubmission', JSON.stringify(submissionData));
+                localStorage.setItem('assessmentEvaluation', JSON.stringify(evaluation));
+                
+                displayResults(evaluation);
+                elements.submitSection.classList.add('hidden');
+                elements.resultsContainer.classList.remove('hidden');
+                elements.warningOverlay.classList.remove('show');
+                state.isAssessmentActive = false;
+            } catch (error) {
+                elements.errorMessage.textContent = error.message || 'Failed to submit assessment.';
+                elements.errorMessage.classList.remove('hidden');
+                elements.retryButton.classList.remove('hidden');
+                showAlert('danger', error.message || 'Failed to submit assessment.');
+            } finally {
+                elements.loadingMessage.classList.add('hidden');
+                elements.submitButton.disabled = false;
+                state.isSubmitting = false;
+                await exitFullscreen();
+            }
+        }
+
+        function displayResults(evaluation) {
+            const percentage = evaluation.overall_performance.percentage;
+            elements.scoreCircle.style.setProperty('--percentage', percentage);
+            elements.scoreText.textContent = `${percentage}%`;
+            
+            const statusText = evaluation.overall_performance.status === 'pass' ? 'Passed' : 'Failed';
+            const statusClass = evaluation.overall_performance.status === 'pass' ? 'status-pass' : 'status-fail';
+            
+            elements.resultsStatus.innerHTML = `
+                You ${statusText} the assessment!
+                <span class="status-badge ${statusClass}">${statusText}</span>
+            `;
+            
+            const breakdown = evaluation.score_breakdown;
+            elements.resultsBreakdown.innerHTML = `
+                <div class="results-card">
+                    <h3 class="text-[#b9a5e2] font-medium"><i class="fas fa-chart-pie mr-2"></i> Performance Breakdown</h3>
+                    <div class="grid grid-cols-3 gap-4 mt-4">
+                        <div class="text-center">
+                            <p class="text-2xl font-bold">${breakdown.easy.correct}/${breakdown.easy.total}</p>
+                            <p class="text-sm text-[#404040]">Easy</p>
+                            <p class="text-sm ${breakdown.easy.percentage >= 70 ? 'text-[#b9a5e2]' : 'text-[#404040]'}">
+                                ${breakdown.easy.percentage}%
+                            </p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-2xl font-bold">${breakdown.medium.correct}/${breakdown.medium.total}</p>
+                            <p class="text-sm text-[#404040]">Medium</p>
+                            <p class="text-sm ${breakdown.medium.percentage >= 70 ? 'text-[#b9a5e2]' : 'text-[#404040]'}">
+                                ${breakdown.medium.percentage}%
+                            </p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-2xl font-bold">${breakdown.difficult.correct}/${breakdown.difficult.total}</p>
+                            <p class="text-sm text-[#404040]">Difficult</p>
+                            <p class="text-sm ${breakdown.difficult.percentage >= 70 ? 'text-[#b9a5e2]' : 'text-[#404040]'}">
+                                ${breakdown.difficult.percentage}%
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            const strengthsList = evaluation.analysis.strengths;
+            const weaknessesList = evaluation.analysis.weaknesses;
+            
+            elements.strengthsList.innerHTML = strengthsList.length > 0
+                ? strengthsList.map(strength => `<p class="py-1"><i class="fas fa-check text-[#b9a5e2] mr-2"></i>${strength}</p>`).join('')
+                : '<p class="text-[#404040]">No significant strengths identified</p>';
+                
+            elements.weaknessesList.innerHTML = weaknessesList.length > 0
+                ? weaknessesList.map(weakness => `<p class="py-1"><i class="fas fa-times text-[#404040] mr-2"></i>${weakness}</p>`).join('')
+                : '<p class="text-[#404040]">No significant weaknesses identified</p>';
+        }
+
+        async function exitFullscreen() {
+            try {
+                if (document.fullscreenElement) await document.exitFullscreen();
+                clearInterval(state.overallTimer);
+                clearTimeout(state.activityTimeout);
+                sessionStorage.removeItem('assessmentSession');
+                toggleTextSelection(false);
+                elements.warningOverlay.classList.remove('show');
+                elements.violationCounter.classList.add('hidden');
+            } catch {}
+        }
+
+        function confirmExit() {
+            showConfirmationModal({
+                title: 'Confirm Exit',
+                message: 'Are you sure you want to exit and reload the assessment?',
+                iconClass: 'fa-sign-out-alt',
+                onConfirm: () => {
+                    localStorage.removeItem('assessmentSubmission');
+                    localStorage.removeItem('assessmentEvaluation');
+                    exitFullscreen();
+                    window.location.reload();
+                },
+                onCancel: () => {}
+            });
+        }
+
+        function resumeFullscreen() {
+            document.documentElement.requestFullscreen()
+                .then(() => {
+                    elements.warningOverlay.classList.remove('show');
+                    if (state.isAssessmentActive) startOverallTimer();
+                })
+                .catch(() => showAlert('danger', 'Failed to resume full-screen mode.'));
+        }
+
+        function analyzeMouseMovement() {
+            if (state.mousePositions.length < 3) return;
+            
+            // Calculate average speed and direction changes
+            let totalDistance = 0;
+            let totalTime = 0;
+            let directionChanges = 0;
+            
+            for (let i = 1; i < state.mousePositions.length; i++) {
+                const prev = state.mousePositions[i - 1];
+                const curr = state.mousePositions[i];
+                
+                const distance = Math.sqrt(
+                    Math.pow(curr.x - prev.x, 2) + 
+                    Math.pow(curr.y - prev.y, 2)
+                );
+                
+                const time = curr.timestamp - prev.timestamp;
+                
+                totalDistance += distance;
+                totalTime += time;
+                
+                if (i > 1) {
+                    const prevAngle = Math.atan2(
+                        prev.y - state.mousePositions[i - 2].y,
+                        prev.x - state.mousePositions[i - 2].x
+                    );
+                    
+                    const currAngle = Math.atan2(
+                        curr.y - prev.y,
+                        curr.x - prev.x
+                    );
+                    
+                    const angleDiff = Math.abs(currAngle - prevAngle);
+                    if (angleDiff > Math.PI / 4) { // 45 degrees
+                        directionChanges++;
+                    }
+                }
+            }
+            
+            const avgSpeed = totalDistance / totalTime;
+            const avgDirectionChanges = directionChanges / (state.mousePositions.length - 2);
+            
+            // Detect unnatural patterns (too fast or too straight)
+            if (avgSpeed > 10 && avgDirectionChanges < 0.1) {
+                logViolation('Unnatural mouse movement detected (possible automation)');
+            }
+        }
+
+        function startActivityMonitoring() {
+            // Mouse movement tracking
+            const handleMouseMove = (e) => {
+                const now = Date.now();
+                state.lastMouseMove = now;
+                
+                // Record mouse position
+                const position = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    timestamp: now
+                };
+                
+                state.mousePositions.push(position);
+                if (state.mousePositions.length > 50) {
+                    state.mousePositions.shift();
+                }
+                
+                // Visual tracking (for debugging)
+                if (state.lastMousePosition) {
+                    const path = document.createElement('div');
+                    path.className = 'mouse-point';
+                    path.style.left = `${e.clientX}px`;
+                    path.style.top = `${e.clientY}px`;
+                    elements.mousePath.appendChild(path);
+                    
+                    // Remove old points
+                    if (elements.mousePath.children.length > 20) {
+                        elements.mousePath.removeChild(elements.mousePath.children[0]);
+                    }
+                }
+                
+                state.lastMousePosition = position;
+                
+                // Analyze movement periodically
+                if (now % 5000 < 16) { // ~every 5 seconds
+                    analyzeMouseMovement();
+                }
+                
+                clearTimeout(state.activityTimeout);
+                state.activityTimeout = setTimeout(() => {
+                    if (Date.now() - state.lastMouseMove > 30000) {
+                        logViolation('Inactivity detected');
+                    }
+                }, 30000);
+            };
+            
+            document.addEventListener('mousemove', handleMouseMove, { passive: true });
+            
+            // Keyboard monitoring
+            const handleKeydown = (e) => {
+                if (!state.isAssessmentActive) return;
+                
+                state.keyPressTimestamps.push(Date.now());
+                if (state.keyPressTimestamps.length > 10) {
+                    const intervals = state.keyPressTimestamps.slice(1).map((t, i) => t - state.keyPressTimestamps[i]);
+                    const mean = intervals.reduce((a, b) => a + b) / intervals.length;
+                    const variance = intervals.reduce((sum, i) => sum + Math.pow(i - mean, 2), 0) / intervals.length;
+                    
+                    if (variance < 50) logViolation('Possible keyboard macro detected');
+                    state.keyPressTimestamps = state.keyPressTimestamps.slice(-10);
+                }
+                
+                // Block developer tools shortcuts
+                if (
+                    e.key === 'F12' ||
+                    (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) ||
+                    (e.ctrlKey && e.key === 'u')
+                ) {
+                    e.preventDefault();
+                    logViolation(`Blocked key: ${e.key}`);
+                    showAlert('danger', 'Restricted action detected.');
+                }
+            };
+            
+            document.addEventListener('keydown', handleKeydown);
+            
+            // Prevent text selection
+            document.addEventListener('selectstart', (e) => {
+                if (state.isAssessmentActive && e.target.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    logViolation('Attempted text selection');
+                }
+            });
+            
+            // Prevent right-click
+            document.addEventListener('contextmenu', (e) => {
+                if (state.isAssessmentActive) {
+                    e.preventDefault();
+                    logViolation('Attempted right-click');
+                }
+            });
+            
+            // Prevent copy/paste
+            ['copy', 'cut', 'paste'].forEach(event => {
+                document.addEventListener(event, (e) => {
+                    if (state.isAssessmentActive) {
+                        e.preventDefault();
+                        logViolation(`Attempted ${event}`);
+                    }
+                });
+            });
+            
+            // Detect window resize (possible cheating attempt)
+            let lastWidth = window.innerWidth;
+            let lastHeight = window.innerHeight;
+            
+            window.addEventListener('resize', () => {
+                if (!state.isAssessmentActive) return;
+                
+                const widthDiff = Math.abs(window.innerWidth - lastWidth);
+                const heightDiff = Math.abs(window.innerHeight - lastHeight);
+                
+                if (widthDiff > 100 || heightDiff > 100) {
+                    logViolation('Suspicious window resize detected');
+                }
+                
+                lastWidth = window.innerWidth;
+                lastHeight = window.innerHeight;
+            });
+            
+            // Check for developer tools
+            setInterval(() => {
+                if (state.isAssessmentActive && (window.outerWidth - window.innerWidth > 200 || window.outerHeight - window.innerHeight > 200)) {
+                    logViolation('Developer tools detected');
+                    showAlert('danger', 'Developer tools are not allowed.');
+                }
+            }, 5000);
+            
+            // Tab switching detection
+            document.addEventListener('visibilitychange', () => {
+                if (state.isAssessmentActive && document.hidden) {
+                    logViolation('Tab switching detected');
+                    elements.warningOverlay.classList.add('show');
+                    elements.warningMessage.textContent = 'Please return to the assessment tab.';
+                    clearInterval(state.overallTimer);
+                } else if (state.isAssessmentActive) {
+                    elements.warningOverlay.classList.remove('show');
+                    startOverallTimer();
+                }
+            });
+            
+            // Fullscreen change detection
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && state.isAssessmentActive && !state.isSubmitting) {
+                    elements.warningOverlay.classList.add('show');
+                    elements.warningMessage.textContent = 'Full-screen mode is required.';
+                    clearInterval(state.overallTimer);
+                }
+            });
+            
+            // Window focus/blur detection
+            window.addEventListener('blur', () => {
+                if (state.isAssessmentActive && !state.isSubmitting) {
+                    elements.warningOverlay.classList.add('show');
+                    elements.warningMessage.textContent = 'Please return to the assessment window.';
+                    clearInterval(state.overallTimer);
+                }
+            });
+            
+            window.addEventListener('focus', () => {
+                if (state.isAssessmentActive && !document.fullscreenElement) {
+                    elements.warningOverlay.classList.add('show');
+                    elements.warningMessage.textContent = 'Full-screen mode is required.';
+                } else if (state.isAssessmentActive) {
+                    elements.warningOverlay.classList.remove('show');
+                    startOverallTimer();
+                }
+            });
+            
+            // Prevent closing the window
+            window.addEventListener('beforeunload', (e) => {
+                if (state.isAssessmentActive && !state.isSubmitting) {
+                    e.preventDefault();
+                    e.returnValue = 'Leaving will terminate the assessment.';
+                    logViolation('Attempted to close tab');
+                }
+            });
+            
+            // Network status monitoring
+            window.addEventListener('online', () => {
+                if (state.isAssessmentActive) {
+                    elements.warningOverlay.classList.remove('show');
+                    startOverallTimer();
+                }
+            });
+            
+            window.addEventListener('offline', () => {
+                if (state.isAssessmentActive) {
+                    elements.warningOverlay.classList.add('show');
+                    elements.warningMessage.textContent = 'Internet connection lost. Please reconnect.';
+                    clearInterval(state.overallTimer);
+                }
+            });
+        }
+
+        // Initialize
+        handlePrivateModeCheck();
+    </script>
+</body>
+</html>

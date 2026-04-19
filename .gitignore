@@ -1,0 +1,4 @@
+node_modules/
+.env
+api/assessment_api.py
+public/uploads/

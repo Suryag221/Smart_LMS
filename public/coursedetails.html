@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Course Details</title>
+  <style>
+    body {
+      font-family: 'Century Gothic', sans-serif;
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+    }
+  
+     .container {
+      background-color: #fff;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 1100px; /* Increased width */
+      box-sizing: border-box;
+    }
+    
+    h2, h4 {
+      text-align: center;
+      color: #404040;
+      margin-top: 0;
+      font-size: 28px; /* Increased font size */
+    }
+  
+    .section {
+      margin-top: 30px;
+    }
+  
+    input[type="text"],
+    input[type="file"],
+    textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-family: 'Century Gothic', sans-serif;
+      font-size: 14px;
+    }
+
+    p, li {
+      color: #404040;
+      font-size: 18px; /* Slightly increased font size */
+      line-height: 1.6; /* Added line height for better readability */
+    }
+  
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+  
+    button {
+      background-color: #b9a5e2;
+      color: #404040;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+      display: block;
+      transition: background-color 0.3s;
+    }
+  
+    button:hover {
+      background-color: #a795cb;
+      font-weight: bold;
+    }
+  
+    ul {
+      padding-left: 20px;
+      margin: 10px 0;
+    }
+  
+    li {
+      margin-bottom: 8px;
+      color: #404040;
+    }
+  
+    video {
+      width: 100%;
+      height: auto;
+      max-height: 500px;
+      border-radius: 8px;
+      margin-top: 10px;
+      box-shadow: 2px 2px 6px rgba(0,0,0,0.1);
+    }
+
+    p {
+      margin: 8px 0;
+      color: #404040;
+    }
+  
+    strong {
+      color: #404040;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Course Details</h2>
+    <div id="courseDetails"></div>
+
+     <!-- Add Module Button and Inputs -->
+     <div class="section">
+      <button id="addModuleButton" onclick="toggleModuleInput()">Add Module</button>
+      <div id="addModuleSection" style="display: none;">
+        <h3>Add Module</h3>
+        <input type="text" id="moduleName" placeholder="Module Name" />
+        <textarea id="moduleDescription" placeholder="Module Description"></textarea>
+        <input type="file" id="moduleVideo" placeholder="Module video"/>
+        <button onclick="addModule()">Add Module</button>
+      </div>
+    </div>
+
+    <!-- Add Extra Video Button and Input -->
+    <div class="section">
+      <button id="addVideoButton" onclick="toggleVideoInput()">Add Extra Video</button>
+      <div id="addVideoSection" style="display: none;">
+        <h3>Add Extra Video</h3>
+        <input type="file" id="videoUrl" placeholder="Video" />
+        <button onclick="addVideo()">Add Video</button>
+      </div>
+    </div>
+
+
+    <!-- Enrolled Students -->
+    <div class="section">
+      <h3>Enrolled Students</h3>
+      <ul id="studentList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("token");
+    const courseId = new URLSearchParams(window.location.search).get("id");
+
+    // 🟦 Load Course Details
+    async function loadCourse() {
+      try {
+        const res = await fetch(`/api/courses/${courseId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (!res.ok) throw new Error("Failed to load course");
+
+        const course = await res.json();
+
+        document.getElementById("courseDetails").innerHTML = `
+          <p><strong>Name:</strong> ${course.name}</p>
+          <p><strong>Description:</strong> ${course.description}</p>
+          <p><strong>Introduction:</strong> ${course.introduction}</p>
+          <p><strong>Track:</strong> ${course.track}</p>
+          <p><strong>Instructor:</strong> ${course.instructorName}</p>
+          <p><strong>Duration:</strong> ${course.duration}</p>
+          <h4>Modules (${course.modules.length}):</h4>
+          <ul>${course.modules.map(m => `
+            <li>
+              <strong>${m.moduleName}</strong>: ${m.moduleDescription}
+              <br/>
+              <small>Video:</small>
+              <video controls width="300">
+                <source src="/uploads/${m.video.split('\\').pop()}" type="video/mp4">
+              </video>
+            </li>`).join('')}
+          </ul>
+
+          <h4>Extra Videos:</h4>
+          <ul>${course.videos.map(v => `
+            <li>
+              <video controls width="300">
+                <source src="/uploads/${v.split('\\').pop()}" type="video/mp4">
+              </video>
+            </li>`).join('')}
+          </ul>
+        `;
+      } catch (err) {
+        document.getElementById("courseDetails").innerHTML = `<p style="color:red;">${err.message}</p>`;
+      }
+    }
+
+    // 🟨 Add Module (Direct Video Upload)
+    async function addModule() {
+      const moduleName = document.getElementById("moduleName").value;
+      const moduleDescription = document.getElementById("moduleDescription").value;
+      const moduleVideo = document.getElementById("moduleVideo").files[0]; // Direct file upload
+
+      const formData = new FormData();
+      formData.append("moduleName", moduleName);
+      formData.append("moduleDescription", moduleDescription);
+      formData.append("video", moduleVideo);
+
+      try {
+        const res = await fetch(`/api/courses/${courseId}/add-module`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData
+        });
+
+        if (!res.ok) throw new Error("Failed to add module");
+
+        alert("✅ Module added!");
+        loadCourse(); // refresh course details only
+      } catch (err) {
+        alert("❌ " + err.message);
+      }
+    }
+
+    // 🟩 Add Extra Video (Direct Upload)
+    async function addVideo() {
+      const videoFile = document.getElementById("videoUrl").files[0]; // Direct file upload
+
+      const formData = new FormData();
+      formData.append("video", videoFile);
+
+      try {
+        const res = await fetch(`/api/courses/${courseId}/add-video`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData
+        });
+
+        if (!res.ok) throw new Error("Failed to add video");
+
+        alert("✅ Video added!");
+        loadCourse(); // refresh video list
+      } catch (err) {
+        alert("❌ " + err.message);
+      }
+    }
+
+    // 🟧 Fetch Enrolled Students
+    async function fetchStudents() {
+      let userId = localStorage.getItem("userId") || urlParams.get("studentId");
+      try {
+        const res = await fetch(`/api/courses/${courseId}/students`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!res.ok) throw new Error("Failed to fetch students");
+
+        const data = await res.json();
+        const enrollmentId = await fetchEnrollments();
+
+        document.getElementById("studentList").innerHTML = data.students.length
+        ? data.students.map(s => `
+            <li>
+              <a href="studentdetails.html?userId=${userId}&courseId=${courseId}&enrollment_ID=${enrollmentId}" style="color:#404040; text-decoration:none;">
+                ${s.username} (${s.email})
+              </a>
+            </li>
+          `).join("")
+        : "<li>No students enrolled yet</li>";
+      } catch (err) {
+        document.getElementById("studentList").innerHTML = `<li style="color:red;">${err.message}</li>`;
+      }
+    }
+
+    
+
+async function fetchEnrollments() {
+  try {
+    const res = await fetch(`/api/enrollments`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+
+    const data = await res.json();
+    const courseId = new URLSearchParams(window.location.search).get("id");
+    const matchingEnrollment = data.find(enrollment => enrollment.courseId === courseId);    
+
+    return matchingEnrollment ? matchingEnrollment._id : null;
+    console.log("Enrollment ID set:", matchingEnrollment);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Later in your code (after fetchEnrollments() is called and awaited)
+
+
+
+    // 🚀 Load on page start
+    loadCourse();
+    fetchStudents();
+    fetchEnrollments();
+    
+    // Toggle input visibility for Add Module and Add Extra Video
+    function toggleModuleInput() {
+      const moduleSection = document.getElementById("addModuleSection");
+      if (moduleSection.style.display === "none") {
+        moduleSection.style.display = "block";
+        document.getElementById("addModuleButton").innerText = "Cancel Module";
+      } else {
+        moduleSection.style.display = "none";
+        document.getElementById("addModuleButton").innerText = "Add Module";
+      }
+    }
+
+    function toggleVideoInput() {
+      const videoSection = document.getElementById("addVideoSection");
+      if (videoSection.style.display === "none") {
+        videoSection.style.display = "block";
+        document.getElementById("addVideoButton").innerText = "Cancel Video";
+      } else {
+        videoSection.style.display = "none";
+        document.getElementById("addVideoButton").innerText = "Add Extra Video";
+      }
+    }
+  </script>  
+</body>
+</html>

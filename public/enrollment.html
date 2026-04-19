@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Enrollments</title>
+  <style>
+    body {
+      font-family: 'Century Gothic', sans-serif;
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 50px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    h1, h2 {
+      text-align: center;
+      color: #4a425a;
+      margin-bottom: 30px;
+    }
+
+    .course-box, .course-card {
+      background-color: #f7faff;
+      border: 1px solid #ccc;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 255, 0.1);
+      position: relative;
+    }
+
+    .course-box h3, .course-card h3 {
+      color: #5d5371;
+      margin-bottom: 10px;
+    }
+
+    .course-box p, .course-card p {
+      margin: 8px 0;
+      line-height: 1.6;
+    }
+
+    .progress-container {
+      width: 90%;
+      background-color: #e0e0e0;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .progress-bar {
+      height: 8px; /* Slimmer bar */
+      border-radius: 10px;
+      background-color: #4caf50;
+      transition: width 0.6s ease;
+      width: 0%;
+    }
+
+    .completed-badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 5px 10px;
+      background-color: #4caf50;
+      color: white;
+      font-size: 14px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+    button {
+      background-color: #b9a5e2;
+      color: #404040;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #a795cb;
+      font-weight: bold;
+    }
+
+    .arrow-link {
+      font-size: 24px;
+      text-decoration: none;
+      color: #9484b5;
+      font-weight: bold;
+      position: absolute;
+      right: 35px;
+      top: 85px;
+      transition: transform 0.2s ease;
+    }
+
+    .arrow-link:hover {
+      transform: translateX(5px);
+      color: #6f6388;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>My Enrolled Courses</h1>
+    <div id="enrollments-container"></div>
+
+    <h2>Recommended Courses for You</h2>
+    <div id="recommended-courses-container"></div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const token = localStorage.getItem("token");
+      const userId = localStorage.getItem("userId");
+
+      if (!token || !userId) {
+        alert("User is not logged in!");
+        window.location.href = "/login.html";
+        return;
+      }
+
+      fetchEnrollments(userId, token);
+      fetchRecommendations(userId);
+    });
+
+    function fetchEnrollments(userId, token) {
+      fetch(`/api/enrollments/${userId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => res.json())
+      .then((enrollments) => {
+        const container = document.getElementById("enrollments-container");
+        container.innerHTML = "";
+
+        if (!enrollments || enrollments.length === 0) {
+          container.innerHTML = "<p style='text-align:center;'>You haven't enrolled in any courses yet.</p>";
+          return;
+        }
+
+        enrollments.forEach((enrollment) => {
+          const enrollmentData = enrollment;
+          const course = enrollment.courseId;
+          const totalVideos = course.videos?.length || 1;
+          const completedVideos = enrollment.completedVideos?.length || 0;
+          const progressPercent = Math.floor((completedVideos / totalVideos) * 100);
+
+          const courseBox = document.createElement("div");
+          courseBox.className = "course-box";
+          courseBox.innerHTML = `
+            <h3>${course.name}</h3>
+            <p><strong>Duration:</strong> ${course.duration}</p>
+            <p><strong>Enrolled on:</strong> ${new Date(enrollment.enrolledAt).toLocaleDateString()}</p>
+            <div class="progress-container">
+              <div class="progress-bar" style="width: ${progressPercent}%"></div>
+            </div>
+            <p><strong>Progress:</strong> ${progressPercent}%</p>
+            ${progressPercent === 100 ? '<span class="completed-badge">✅ Completed</span>' : ''}            
+            <a href="coursedetailsstud.html?id=${course._id}&enrollment_id=${enrollmentData._id}" class="arrow-link">➤</a>            
+          `;
+          container.appendChild(courseBox);
+        });
+      })
+      .catch((err) => console.error("Error fetching enrollments:", err));
+    }
+
+    function fetchRecommendations(userId) {
+      fetch(`/api/recommendations?userId=${userId}`)
+      .then((res) => res.json())
+      .then((course) => {
+        const container = document.getElementById("recommended-courses-container");
+        container.innerHTML = "";
+
+        if (!course) {
+          container.innerHTML = "<p>No course recommendations available.</p>";
+          return;
+        }
+
+        const courseCard = document.createElement("div");
+        courseCard.className = "course-card";
+        courseCard.innerHTML = `
+          <h3>${course.name}</h3>
+          <p>${course.description}</p>
+          <p><strong>Track:</strong> ${course.track}</p>
+          <p><strong>Level:</strong> ${course.level}</p>
+          <p><strong>Duration:</strong> ${course.duration}</p>
+          <button onclick="enroll('${course._id}')">Enroll</button>
+        `;
+        container.appendChild(courseCard);
+      })
+      .catch((err) => console.error("Error fetching recommended courses:", err));
+    }
+
+    function enroll(courseId) {
+      const token = localStorage.getItem("token");
+      const userId = localStorage.getItem("userId");
+
+      if (!token || !userId) {
+        alert("Please login to enroll.");
+        return;
+      }
+
+      fetch("/api/courses/enroll", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ courseId, userId })
+      })
+      .then((res) => res.json())
+      .then(() => {
+        alert("Enrollment successful!");
+        window.location.reload();
+      })
+      .catch((err) => {
+        console.error("Enrollment failed:", err);
+        alert("Enrollment failed.");
+      });
+    }
+  </script>
+</body>
+</html>

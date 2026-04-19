@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Emotional Engagement Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    <style>
+        * {
+            font-family: 'Century Gothic', sans-serif;
+            box-sizing: border-box;
+        }
+
+        #video-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            aspect-ratio: 16/9;
+            margin: 0 auto;
+            background: linear-gradient(to bottom right, #c0aee5, #f1edf9);
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        #course-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #emotion-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(185, 165, 226, 0.85);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 0.75rem;
+            font-size: 0.9rem;
+            z-index: 10;
+            pointer-events: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e5ddf7;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #b9a5e2;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .emotion-pill {
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            margin: 3px;
+            display: inline-block;
+            background: #e6def8;
+            color: #5a4e7c;
+        }
+
+        #webcam {
+            width: 100px;
+            height: 75px;
+            object-fit: cover;
+            transform: scaleX(-1);
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            border-radius: 0.75rem;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .engagement-panel {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 1.25rem;
+            padding: 2rem;
+            width: 500px;
+            max-width: 90%;
+            animation: modalPop 0.3s ease;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        @keyframes modalPop {
+            from {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .option-btn {
+            background: #b9a5e2;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: #a58fd8;
+            transform: translateY(-2px);
+        }
+
+        .option-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .jumble-word {
+            display: inline-block;
+            padding: 6px 12px;
+            margin: 3px;
+            background: #f1edf9;
+            border-radius: 0.75rem;
+            cursor: move;
+            user-select: none;
+            touch-action: none;
+            color: #5a4e7c;
+        }
+
+        .jumble-word.dragging {
+            opacity: 0.5;
+        }
+
+        .jumble-container {
+            min-height: 40px;
+            border: 2px dashed #d6cdef;
+            padding: 6px;
+            border-radius: 0.75rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .media-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(185, 165, 226, 0.85);
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        #video-container:hover .media-controls {
+            opacity: 1;
+        }
+
+        .media-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 6px;
+        }
+
+        .media-btn:hover {
+            color: #f1edf9;
+        }
+
+        .media-progress {
+            flex-grow: 1;
+            height: 6px;
+            background: #e0e0f0;
+            border-radius: 3px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .media-progress-fill {
+            height: 100%;
+            background: #b9a5e2;
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+
+        .media-time {
+            font-size: 0.8rem;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #volume-slider {
+            width: 80px;
+            accent-color: #b9a5e2;
+        }
+
+        @media (max-width: 768px) {
+            #video-container {
+                max-width: 100%;
+            }
+
+            #webcam {
+                width: 80px;
+                height: 60px;
+            }
+
+            #emotion-overlay {
+                font-size: 0.8rem;
+                padding: 4px 8px;
+            }
+
+            .grid-cols-3 {
+                grid-template-columns: 1fr !important;
+            }
+
+            #current-emotion {
+                font-size: 1.5rem;
+            }
+
+            .modal-content {
+                width: 90%;
+            }
+
+            .media-controls {
+                opacity: 1;
+                padding: 6px;
+            }
+
+            #volume-slider {
+                width: 60px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl overflow-hidden">
+        <div class="p-4 md:p-6">
+            <h1 class="text-2xl font-bold text-center mb-4">Student Emotional Engagement Monitor</h1>
+            
+            <div id="video-container" class="mb-4">
+                <video id="course-video" muted>
+                    <source src="/Uploads/1746355593913-videoplayback (4).mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <video id="webcam" autoplay playsinline muted></video>
+                <div id="emotion-overlay">Initializing...</div>
+                <div class="media-controls">
+                    <button id="play-pause-btn" class="media-btn">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path id="play-icon" d="M8 5v14l11-7z" />
+                            <path id="pause-icon" d="M6 4h4v16H6zM14 4h4v16h-4z" style="display:none;" />
+                        </svg>
+                    </button>
+                    <div class="media-progress" id="media-progress">
+                        <div class="media-progress-fill" id="media-progress-fill"></div>
+                    </div>
+                    <span class="media-time" id="media-time">0:00 / 0:00</span>
+                    <div class="volume-control">
+                        <button id="mute-btn" class="media-btn">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path id="volume-icon" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0019 9v6a4.5 4.5 0 00-2.5-3z" />
+                                <path id="mute-icon" d="M3 9v6h4l5 5V4L7 9H3zm13 0l-3 3m0 0l-3-3m3 3l3 3m-3-3l3-3" style="display:none;" />
+                            </svg>
+                        </button>
+                        <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0" />
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h2 class="font-semibold mb-3">Current State</h2>
+                    <div id="current-emotion" class="text-3xl font-bold text-center py-4">-</div>
+                    <div class="text-center" id="confidence">Confidence: 0%</div>
+                    <div class="mt-2">
+                        <div class="text-sm mb-1">Engagement Level</div>
+                        <div class="progress-bar">
+                            <div id="engagement-bar" class="progress-fill"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h2 class="font-semibold mb-3">Metrics</h2>
+                    <div class="space-y-2">
+                        <div>Neutral Time: <span id="neutral-duration">0</span>s</div>
+                        <div>Sad Count: <span id="sad-count">0</span></div>
+                        <div>Status: <span id="status" class="font-semibold text-green-600">Loading...</span></div>
+                        <div>FPS: <span id="fps">0</span></div>
+                        <div>Face: <span id="face-status" class="font-semibold">Not detected</span></div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h2 class="font-semibold mb-3">Recent Emotions</h2>
+                    <div id="emotion-history" class="flex flex-wrap gap-1"></div>
+                </div>
+            </div>
+            
+            <div id="engagement-panel" class="engagement-panel p-4 bg-blue-50 rounded-lg mb-3">
+                <h2 class="text-xl font-bold text-center mb-3">Quick Check</h2>
+                <div id="activity-content"></div>
+                <div id="feedback-content" class="mt-3"></div>
+                <button id="continue-btn" class="mt-3 w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700 transition" disabled>
+                    Continue Lesson
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="error-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex items-center mb-4">
+                <svg class="w-6 h-6 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h2 id="modal-title" class="text-xl font-bold">Error</h2>
+            </div>
+            <p id="modal-message" class="text-gray-600 mb-6"></p>
+            <div id="modal-actions" class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-xl font-bold mb-4">Engagement Game</h2>
+            <div id="game-content" class="mb-4"></div>
+            <div id="game-feedback" class="mb-4"></div>
+            <div class="flex justify-end gap-2">
+                <button id="submit-game" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700" disabled>Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('webcam');
+        const courseVideo = document.getElementById('course-video');
+        const emotionEl = document.getElementById('current-emotion');
+        const confidenceEl = document.getElementById('confidence');
+        const neutralEl = document.getElementById('neutral-duration');
+        const sadCountEl = document.getElementById('sad-count');
+        const engagementBar = document.getElementById('engagement-bar');
+        const statusEl = document.getElementById('status');
+        const faceStatusEl = document.getElementById('face-status');
+        const fpsEl = document.getElementById('fps');
+        const emotionHistoryEl = document.getElementById('emotion-history');
+        const engagementPanel = document.getElementById('engagement-panel');
+        const activityContent = document.getElementById('activity-content');
+        const feedbackContent = document.getElementById('feedback-content');
+        const continueBtn = document.getElementById('continue-btn');
+        const emotionOverlay = document.getElementById('emotion-overlay');
+        const errorModal = document.getElementById('error-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalActions = document.getElementById('modal-actions');
+        const gameModal = document.getElementById('game-modal');
+        const gameContent = document.getElementById('game-content');
+        const gameFeedback = document.getElementById('game-feedback');
+        const submitGameBtn = document.getElementById('submit-game');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+        const mediaProgress = document.getElementById('media-progress');
+        const mediaProgressFill = document.getElementById('media-progress-fill');
+        const mediaTime = document.getElementById('media-time');
+        const muteBtn = document.getElementById('mute-btn');
+        const volumeIcon = document.getElementById('volume-icon');
+        const muteIcon = document.getElementById('mute-icon');
+        const volumeSlider = document.getElementById('volume-slider');
+
+        const emotionColors = {
+            'angry': 'bg-red-500 text-white',
+            'disgusted': 'bg-green-700 text-white',
+            'fearful': 'bg-purple-500 text-white',
+            'happy': 'bg-yellow-400 text-gray-800',
+            'sad': 'bg-blue-500 text-white',
+            'surprised': 'bg-pink-500 text-white',
+            'neutral': 'bg-gray-500 text-white'
+        };
+
+        let frameCount = 0;
+        let fps = 0;
+        let currentActivity = null;
+        let currentGame = null;
+        let emotionHistory = [];
+        let videoWidth = 100;
+        let videoHeight = 75;
+        let isProcessing = false;
+        let hasResponded = false;
+        let stream = null;
+        let neutralTime = 0;
+        let lastNeutralTime = 0;
+        let engagementScore = 100;
+        let sadCount = 0;
+        let courseContext = "General knowledge course";
+        let noFaceTimeout = null;
+        let noFaceDuration = 3000; // 3 seconds before pausing video
+        let activities = [];
+
+        const fallbackGames = [
+            {
+                type: "fill-in-the-blanks",
+                question: "In programming, a loop that continues while a condition is true is called a _____ loop.",
+                correct: "while",
+                explanation: "A `while` loop runs as long as the condition is true."
+            },
+            {
+                type: "jumble-words",
+                question: "Unscramble the word: T P I N R (used in Python to show output)",
+                correct: "PRINT",
+                jumbled: ["T", "P", "I", "N", "R"],
+                explanation: "`print` is the Python function to display output."
+            },
+            {
+                type: "fill-in-the-blanks",
+                question: "In databases, SQL stands for Structured _____ Language.",
+                correct: "Query",
+                explanation: "SQL stands for Structured Query Language."
+            },
+            {
+                type: "jumble-words",
+                question: "Unscramble: T A D A (raw values processed by computers)",
+                correct: "DATA",
+                jumbled: ["T", "A", "D", "A"],
+                explanation: "Data is raw information stored or processed in IT systems."
+            },
+            {
+                type: "fill-in-the-blanks",
+                question: "The physical part of a computer system is called _____.",
+                correct: "hardware",
+                explanation: "Hardware refers to the physical components like CPU, RAM, etc."
+            },
+            {
+                type: "true-false",
+                statement: "HTTP is a secure protocol by default.",
+                correct: false,
+                explanation: "HTTP is not secure; HTTPS (with SSL/TLS) is the secure version."
+            },
+            {
+                type: "match-pairs",
+                pairs: [
+                    { term: "IP Address", definition: "Unique identifier for a device on a network" },
+                    { term: "HTML", definition: "Markup language for creating web pages" },
+                    { term: "RAM", definition: "Temporary memory used by running applications" }
+                ],
+                explanation: "These are basic IT terms and their meanings."
+            }
+        ];
+        const fallbackActivities = [
+            {
+                question: "Which language is commonly used for web development?",
+                options: ["Python", "HTML", "C++", "Java"],
+                correct: 1,
+                explanation: "HTML is the standard markup language for creating web pages."
+            },
+            {
+                question: "What does CPU stand for?",
+                options: ["Central Process Unit", "Central Processing Unit", "Computer Power Unit", "Central Programming Unit"],
+                correct: 1,
+                explanation: "CPU stands for Central Processing Unit, the brain of the computer."
+            },
+            {
+                question: "Which of these is a valid data type in Python?",
+                options: ["integer", "document", "character", "letter"],
+                correct: 0,
+                explanation: "Integer is a valid data type in Python."
+            },
+            {
+                question: "What is the primary function of RAM in a computer?",
+                options: ["Store long-term data", "Handle internet connections", "Run programs temporarily", "Control graphics"],
+                correct: 2,
+                explanation: "RAM stores data temporarily for quick access while programs are running."
+            },
+            {
+                question: "Which protocol is used to send emails?",
+                options: ["HTTP", "SMTP", "FTP", "TCP"],
+                correct: 1,
+                explanation: "SMTP (Simple Mail Transfer Protocol) is used to send emails."
+            }
+        ];
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return "0:00";
+            const minutes = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${minutes}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateMediaControls() {
+            const duration = courseVideo.duration || 0;
+            const currentTime = courseVideo.currentTime || 0;
+            const progress = duration ? (currentTime / duration) * 100 : 0;
+            mediaProgressFill.style.width = `${progress}%`;
+            mediaTime.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
+            playIcon.style.display = courseVideo.paused ? 'block' : 'none';
+            pauseIcon.style.display = courseVideo.paused ? 'none' : 'block';
+            volumeIcon.style.display = courseVideo.muted || courseVideo.volume === 0 ? 'none' : 'block';
+            muteIcon.style.display = courseVideo.muted || courseVideo.volume === 0 ? 'block' : 'none';
+        }
+
+        function showErrorModal(title, message, actions = []) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modalActions.innerHTML = `
+                ${actions.map(action => `
+                    <button onclick="${action.onclick}" class="px-4 py-2 ${action.class || 'bg-gray-200'} rounded hover:${action.hover || 'bg-gray-300'}">
+                        ${action.text}
+                    </button>
+                `).join('')}
+            `;
+            errorModal.style.display = 'flex';
+            isProcessing = false;
+            courseVideo.pause();
+        }
+
+        function closeModal() {
+            errorModal.style.display = 'none';
+            modalActions.innerHTML = '';
+            if (stream && gameModal.style.display !== 'flex' && engagementPanel.style.display !== 'block') {
+                courseVideo.play().catch(() => {
+                    showErrorModal('Playback Error', 'Unable to play video. Please try again.', [
+                        {
+                            text: 'Retry',
+                            class: 'bg-blue-600 text-white',
+                            hover: 'bg-blue-700',
+                            onclick: 'courseVideo.play()'
+                        }
+                    ]);
+                });
+            }
+        }
+
+        function closeGameModal() {
+            if (!hasResponded) return;
+            gameModal.style.display = 'none';
+            gameContent.innerHTML = '';
+            gameFeedback.innerHTML = '';
+            submitGameBtn.disabled = true;
+            currentGame = null;
+            hasResponded = false;
+            engagementScore = 100;
+            neutralTime = 0;
+            sadCount = 0;
+            sadCountEl.textContent = sadCount;
+            engagementBar.style.width = '100%';
+            if (stream) {
+                courseVideo.play().catch(() => {
+                    showErrorModal('Playback Error', 'Unable to resume video. Please try again.', [
+                        {
+                            text: 'Retry',
+                            class: 'bg-blue-600 text-white',
+                            hover: 'bg-blue-700',
+                            onclick: 'courseVideo.play()'
+                        }
+                    ]);
+                });
+            }
+        }
+
+        function cleanupStream() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+                video.srcObject = null;
+            }
+        }
+
+        async function loadActivities() {
+            try {
+                const prompt = `Generate 5 multiple-choice questions related to ${courseContext}. Each question should have:
+                - A question (string, non-empty)
+                - Four options (array of 4 strings, non-empty)
+                - The index of the correct option (number, 0-3)
+                - A brief explanation (string, non-empty)
+                Format the response as valid JSON, e.g.:
+                [
+                    {
+                    question: "Which of these is a valid data type in Python?",
+                    options: ["integer", "document", "character", "letter"],
+                    correct: 0,
+                    explanation: "Integer is a valid data type in Python."
+                    }
+                ]`;
+                const response = await puter.ai.chat(prompt, { model: 'gpt-4o-mini', timeout: 10000 });
+                activities = JSON.parse(response);
+                
+                // Validate activities
+                const isValid = Array.isArray(activities) && activities.length >= 2 && activities.every(activity => 
+                    typeof activity.question === 'string' && activity.question.trim() &&
+                    Array.isArray(activity.options) && activity.options.length === 4 && activity.options.every(opt => typeof opt === 'string' && opt.trim()) &&
+                    typeof activity.correct === 'number' && activity.correct >= 0 && activity.correct <= 3 &&
+                    typeof activity.explanation === 'string' && activity.explanation.trim()
+                );
+                
+                if (!isValid) {
+                    console.warn('Invalid activities data, using fallback');
+                    activities = fallbackActivities;
+                }
+            } catch (err) {
+                console.warn('Failed to load activities, using fallback:', err);
+                activities = fallbackActivities;
+            }
+        }
+
+        async function init() {
+            courseVideo.pause();
+            try {
+                await Promise.all([
+                    loadFaceApiModels(),
+                    initWebcam(),
+                    loadActivities()
+                ]);
+                setInterval(updateFps, 1000);
+                setInterval(updateNeutralTime, 1000);
+                continueBtn.addEventListener('click', hideEngagementPanel);
+                playPauseBtn.addEventListener('click', () => {
+                    if (courseVideo.paused) {
+                        courseVideo.play().catch(() => {
+                            showErrorModal('Playback Error', 'Unable to play video. Please try again.', [
+                                {
+                                    text: 'Retry',
+                                    class: 'bg-blue-600 text-white',
+                                    hover: 'bg-blue-700',
+                                    onclick: 'courseVideo.play()'
+                                }
+                            ]);
+                        });
+                    } else {
+                        courseVideo.pause();
+                    }
+                    updateMediaControls();
+                });
+                mediaProgress.addEventListener('click', (e) => {
+                    if (!courseVideo.duration) return;
+                    const rect = mediaProgress.getBoundingClientRect();
+                    const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    courseVideo.currentTime = pos * courseVideo.duration;
+                    updateMediaControls();
+                });
+                muteBtn.addEventListener('click', () => {
+                    courseVideo.muted = !courseVideo.muted;
+                    if (!courseVideo.muted) courseVideo.volume = volumeSlider.value || 0.5;
+                    updateMediaControls();
+                });
+                volumeSlider.addEventListener('input', () => {
+                    courseVideo.volume = parseFloat(volumeSlider.value);
+                    courseVideo.muted = courseVideo.volume === 0;
+                    updateMediaControls();
+                });
+                courseVideo.addEventListener('timeupdate', updateMediaControls);
+                courseVideo.addEventListener('loadedmetadata', () => {
+                    volumeSlider.value = courseVideo.volume || 0.5;
+                    updateMediaControls();
+                });
+                courseVideo.play().catch(() => {
+                    showErrorModal('Playback Error', 'Unable to start video. Please try again.', [
+                        {
+                            text: 'Retry',
+                            class: 'bg-blue-600 text-white',
+                            hover: 'bg-blue-700',
+                            onclick: 'courseVideo.play()'
+                        }
+                    ]);
+                });
+            } catch (err) {
+                showErrorModal('Initialization Error', 'Failed to initialize application. Please ensure camera access is allowed and try again.', [
+                    {
+                        text: 'Retry',
+                        class: 'bg-blue-600 text-white',
+                        hover: 'bg-blue-700',
+                        onclick: 'location.reload()'
+                    }
+                ]);
+            }
+        }
+
+        async function loadFaceApiModels() {
+            try {
+                const modelBaseUrl = 'https://justadudewhohacks.github.io/face-api.js/models';
+                statusEl.textContent = 'Loading models...';
+                statusEl.className = 'font-semibold text-yellow-600';
+                
+                await Promise.all([
+                    faceapi.nets.tinyFaceDetector.load(modelBaseUrl),
+                    faceapi.nets.faceExpressionNet.load(modelBaseUrl)
+                ]);
+                
+                statusEl.textContent = 'Connected';
+                statusEl.className = 'font-semibold text-green-600';
+                emotionOverlay.textContent = 'Models loaded, detecting...';
+                return true;
+            } catch (err) {
+                console.error('Model load error:', err);
+                showErrorModal(
+                    'Model Error', 
+                    'Failed to load face detection models. Please check your internet connection and try again.',
+                    [
+                        {
+                            text: 'Retry',
+                            class: 'bg-blue-600 text-white',
+                            hover: 'bg-blue-700',
+                            onclick: 'loadFaceApiModels()'
+                        }
+                    ]
+                );
+                return false;
+            }
+        }
+
+        async function initWebcam() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 100 },
+                        height: { ideal: 75 },
+                        facingMode: 'user'
+                    },
+                    audio: false
+                });
+                video.srcObject = stream;
+                
+                return new Promise((resolve) => {
+                    video.addEventListener('loadedmetadata', () => {
+                        videoWidth = video.videoWidth;
+                        videoHeight = video.videoHeight;
+                        startProcessing();
+                        resolve();
+                    }, { once: true });
+                });
+            } catch (err) {
+                console.error('Webcam initialization error:', err);
+                cleanupStream();
+                let errorMessage = 'Unable to access webcam. Please allow camera access or ensure a camera is connected.';
+                if (err.name === 'NotAllowedError') {
+                    errorMessage = 'Camera access was blocked. Please allow camera access in your browser settings and try again.';
+                } else if (err.name === 'NotFoundError') {
+                    errorMessage = 'No camera detected. Please ensure a camera is connected and try again.';
+                }
+                showErrorModal('Camera Error', errorMessage, [
+                    {
+                        text: 'Reload',
+                        class: 'bg-blue-600 text-white',
+                        hover: 'bg-blue-700',
+                        onclick: 'location.reload()'
+                    }
+                ]);
+                throw err;
+            }
+        }
+
+        function startProcessing() {
+            async function processFrame() {
+                try {
+                    if (!isProcessing && stream) {
+                        isProcessing = true;
+                        frameCount++;
+                        const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({
+                            inputSize: 512,
+                            scoreThreshold: 0.5
+                        })).withFaceExpressions();
+                        
+                        if (detections.length === 0) {
+                            updateNoFaceState();
+                        } else {
+                            // Select the largest face (most prominent)
+                            const largestFace = detections.reduce((prev, curr) => {
+                                const prevArea = prev.box.width * prev.box.height;
+                                const currArea = curr.box.width * curr.box.height;
+                                return currArea > prevArea ? curr : prev;
+                            });
+                            updateFaceDetectedState(largestFace);
+                        }
+                        
+                        if ((neutralTime > 10 || sadCount > 5) && gameModal.style.display !== 'flex') {
+                            await showGameModal();
+                        }
+                    }
+                } catch (err) {
+                    console.error('Frame processing error:', err);
+                    showErrorModal('Processing Error', 'Error processing video frame. Please try restarting.', [
+                        {
+                            text: 'Restart',
+                            class: 'bg-blue-600 text-white',
+                            hover: 'bg-blue-700',
+                            onclick: 'location.reload()'
+                        }
+                    ]);
+                } finally {
+                    isProcessing = false;
+                    requestAnimationFrame(processFrame);
+                }
+            }
+            
+            processFrame();
+        }
+
+        function updateFps() {
+            fps = frameCount;
+            frameCount = 0;
+            fpsEl.textContent = fps;
+        }
+
+        function updateNeutralTime() {
+            if (lastNeutralTime > 0 && gameModal.style.display !== 'flex' && engagementPanel.style.display !== 'block') {
+                neutralTime += 1;
+                neutralEl.textContent = neutralTime;
+                engagementScore = Math.max(0, 100 - (neutralTime * 5));
+                engagementBar.style.width = `${engagementScore}%`;
+            }
+        }
+
+        function updateNoFaceState() {
+            emotionEl.textContent = "-";
+            confidenceEl.textContent = "Confidence: 0%";
+            engagementBar.style.width = '0%';
+            faceStatusEl.textContent = "Not detected";
+            faceStatusEl.className = "font-semibold text-red-600";
+            emotionOverlay.textContent = "Looking for face...";
+            emotionOverlay.style.backgroundColor = "rgba(255,0,0,0.7)";
+            lastNeutralTime = 0;
+
+            if (!noFaceTimeout) {
+                noFaceTimeout = setTimeout(() => {
+                    if (gameModal.style.display !== 'flex' && engagementPanel.style.display !== 'block') {
+                        courseVideo.pause();
+                        emotionOverlay.textContent = "Face not detected. Video paused.";
+                    }
+                }, noFaceDuration);
+            }
+        }
+
+        function updateFaceDetectedState(detection) {
+            try {
+                if (noFaceTimeout) {
+                    clearTimeout(noFaceTimeout);
+                    noFaceTimeout = null;
+                    if (gameModal.style.display !== 'flex' && engagementPanel.style.display !== 'block' && courseVideo.paused) {
+                        courseVideo.play().catch(() => {
+                            showErrorModal('Playback Error', 'Unable to resume video. Please try again.', [
+                                {
+                                    text: 'Retry',
+                                    class: 'bg-blue-600 text-white',
+                                    hover: 'bg-blue-700',
+                                    onclick: 'courseVideo.play()'
+                                }
+                            ]);
+                        });
+                    }
+                }
+
+                const expressions = detection.expressions;
+                const maxExpression = Object.keys(expressions).reduce((a, b) => expressions[a] > expressions[b] ? a : b);
+                const confidence = Math.round(expressions[maxExpression] * 100);
+                
+                emotionEl.textContent = maxExpression.charAt(0).toUpperCase() + maxExpression.slice(1);
+                confidenceEl.textContent = `Confidence: ${confidence}%`;
+                faceStatusEl.textContent = "Detected";
+                faceStatusEl.className = "font-semibold text-green-600";
+                
+                lastNeutralTime = maxExpression === 'neutral' ? Date.now() : 0;
+                
+                if (maxExpression === 'sad' && confidence >= 70) {
+                    sadCount += 1;
+                    sadCountEl.textContent = sadCount;
+                }
+                
+                emotionOverlay.textContent = `${maxExpression.charAt(0).toUpperCase() + maxExpression.slice(1)} (${confidence}%)`;
+                emotionOverlay.style.backgroundColor = "rgba(0,0,0,0.7)";
+                
+                updateEmotionHistory(maxExpression, confidence);
+            } catch (err) {
+                console.error('Face detection display error:', err);
+            }
+        }
+
+        function updateEmotionHistory(emotion, confidence) {
+            emotionHistory.unshift({ emotion, confidence });
+            if (emotionHistory.length > 6) {
+                emotionHistory.pop();
+            }
+            
+            emotionHistoryEl.innerHTML = emotionHistory.map(item => `
+                <div class="emotion-pill ${emotionColors[item.emotion] || emotionColors['neutral']}">
+                    ${item.emotion.slice(0, 3).toUpperCase()}:${item.confidence}%
+                </div>
+            `).join('');
+        }
+
+        async function showGameModal() {
+            if (gameModal.style.display === 'flex') return;
+            courseVideo.pause();
+            gameModal.style.display = 'flex';
+            submitGameBtn.disabled = true;
+            gameContent.innerHTML = '<p>Loading game...</p>';
+            gameFeedback.innerHTML = '';
+            hasResponded = false;
+            
+            try {
+                const gameType = Math.random() > 0.5 ? 'fill-in-the-blanks' : 'jumble-words';
+                const prompt = `Generate a short, engaging ${gameType} game related to ${courseContext}. 
+                    For fill-in-the-blanks, provide:
+                    - A sentence with one missing word (string, use _____ for the blank)
+                    - The correct word (string, non-empty)
+                    - A brief explanation (string, non-empty)
+                    For jumble-words, provide:
+                    - A question describing the word to unscramble (string, non-empty)
+                    - The correct word (string, non-empty)
+                    - The jumbled letters (array of single characters, minimum 2 letters)
+                    - A brief explanation (string, non-empty)
+                    Format the response as valid JSON. Example for fill-in-the-blanks:
+                    {
+                        "type": "fill-in-the-blanks",
+                        "question": "The capital city of France is _____.",
+                        "correct": "Paris",
+                        "explanation": "Paris is the capital city of France."
+                    }
+                    Example for jumble-words:
+                    {
+                        "type": "jumble-words",
+                        "question": "Unscramble the letters to name a planet: A R S M",
+                        "correct": "Mars",
+                        "jumbled": ["A", "R", "S", "M"],
+                        "explanation": "Mars is a planet known as the Red Planet."
+                    }`;
+                
+                let response;
+                try {
+                    response = await puter.ai.chat(prompt, { model: 'gpt-4o-mini', timeout: 10000 });
+                    currentGame = JSON.parse(response);
+                } catch (err) {
+                    console.warn('API error, using fallback game:', err);
+                    currentGame = fallbackGames[gameType === 'fill-in-the-blanks' ? 0 : 1];
+                    gameFeedback.innerHTML = '<p class="text-yellow-600">Using fallback game due to API issue.</p>';
+                }
+
+                // Validate game data
+                const isValidGame = currentGame &&
+                    currentGame.type === gameType &&
+                    typeof currentGame.question === 'string' && currentGame.question.trim() &&
+                    typeof currentGame.correct === 'string' && currentGame.correct.trim() &&
+                    typeof currentGame.explanation === 'string' && currentGame.explanation.trim() &&
+                    (gameType !== 'jumble-words' || (
+                        Array.isArray(currentGame.jumbled) &&
+                        currentGame.jumbled.length >= 2 &&
+                        currentGame.jumbled.every(letter => typeof letter === 'string' && letter.length === 1)
+                    ));
+
+                if (!isValidGame) {
+                    console.warn('Invalid game data, using fallback:', currentGame);
+                    currentGame = fallbackGames[gameType === 'fill-in-the-blanks' ? 0 : 1];
+                    gameFeedback.innerHTML = '<p class="text-yellow-600">Using fallback game due to invalid data.</p>';
+                }
+                
+                if (currentGame.type === 'fill-in-the-blanks') {
+                    gameContent.innerHTML = `
+                        <div class="mb-3 font-medium text-center">${currentGame.question}</div>
+                        <div class="space-y-2">
+                            <input id="fill-input" type="text" class="w-full p-2 border border-gray-300 rounded" placeholder="Type your answer">
+                        </div>
+                    `;
+                    const fillInput = document.getElementById('fill-input');
+                    fillInput.addEventListener('input', () => {
+                        if (hasResponded) return;
+                        const input = fillInput.value.trim();
+                        submitGameBtn.disabled = !input;
+                    });
+                    fillInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter' && !submitGameBtn.disabled) {
+                            handleGameResponse(fillInput.value.trim());
+                        }
+                    });
+                } else if (currentGame.type === 'jumble-words') {
+                    gameContent.innerHTML = `
+                        <div class="mb-3 font-medium text-center">${currentGame.question}</div>
+                        <div class="jumble-container mb-2" id="jumble-container"></div>
+                        <div class="space-y-2">
+                            <input id="jumble-input" type="text" class="w-full p-2 border border-gray-300 rounded" placeholder="Type the unscrambled word">
+                        </div>
+                    `;
+                    setupJumbleWords(currentGame.jumbled);
+                    const jumbleInput = document.getElementById('jumble-input');
+                    jumbleInput.addEventListener('input', () => {
+                        if (hasResponded) return;
+                        const input = jumbleInput.value.trim();
+                        submitGameBtn.disabled = !input;
+                    });
+                    jumbleInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter' && !submitGameBtn.disabled) {
+                            handleGameResponse(jumbleInput.value.trim());
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error('Game generation error:', err);
+                currentGame = fallbackGames[Math.floor(Math.random() * fallbackGames.length)];
+                gameFeedback.innerHTML = '<p class="text-yellow-600">Using fallback game due to error.</p>';
+                if (currentGame.type === 'fill-in-the-blanks') {
+                    gameContent.innerHTML = `
+                        <div class="mb-3 font-medium text-center">${currentGame.question}</div>
+                        <div class="space-y-2">
+                            <input id="fill-input" type="text" class="w-full p-2 border border-gray-300 rounded" placeholder="Type your answer">
+                        </div>
+                    `;
+                    const fillInput = document.getElementById('fill-input');
+                    fillInput.addEventListener('input', () => {
+                        if (hasResponded) return;
+                        const input = fillInput.value.trim();
+                        submitGameBtn.disabled = !input;
+                    });
+                    fillInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter' && !submitGameBtn.disabled) {
+                            handleGameResponse(fillInput.value.trim());
+                        }
+                    });
+                } else {
+                    gameContent.innerHTML = `
+                        <div class="mb-3 font-medium text-center">${currentGame.question}</div>
+                        <div class="jumble-container mb-2" id="jumble-container"></div>
+                        <div class="space-y-2">
+                            <input id="jumble-input" type="text" class="w-full p-2 border border-gray-300 rounded" placeholder="Type the unscrambled word">
+                        </div>
+                    `;
+                    setupJumbleWords(currentGame.jumbled);
+                    const jumbleInput = document.getElementById('jumble-input');
+                    jumbleInput.addEventListener('input', () => {
+                        if (hasResponded) return;
+                        const input = jumbleInput.value.trim();
+                        submitGameBtn.disabled = !input;
+                    });
+                    jumbleInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter' && !submitGameBtn.disabled) {
+                            handleGameResponse(jumbleInput.value.trim());
+                        }
+                    });
+                }
+            }
+        }
+
+        function setupJumbleWords(jumbled) {
+            const container = document.getElementById('jumble-container');
+            container.innerHTML = jumbled.map(letter => `
+                <span class="jumble-word" draggable="true">${letter}</span>
+            `).join('');
+            
+            const words = container.querySelectorAll('.jumble-word');
+            let draggedElement = null;
+
+            words.forEach(word => {
+                word.addEventListener('dragstart', (e) => {
+                    if (hasResponded) {
+                        e.preventDefault();
+                        return;
+                    }
+                    draggedElement = e.target;
+                    e.target.classList.add('dragging');
+                    e.dataTransfer.setData('text/plain', e.target.textContent);
+                });
+                word.addEventListener('dragend', (e) => {
+                    e.target.classList.remove('dragging');
+                    draggedElement = null;
+                });
+                word.addEventListener('touchstart', (e) => {
+                    if (hasResponded) return;
+                    draggedElement = e.target;
+                    e.target.classList.add('dragging');
+                });
+                word.addEventListener('touchmove', (e) => {
+                    if (!draggedElement) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+                    const targetWord = target?.closest('.jumble-word');
+                    if (targetWord && targetWord !== draggedElement) {
+                        const allWords = Array.from(container.querySelectorAll('.jumble-word'));
+                        const draggedIndex = allWords.indexOf(draggedElement);
+                        const targetIndex = allWords.indexOf(targetWord);
+                        if (draggedIndex < targetIndex) {
+                            container.insertBefore(draggedElement, targetWord.nextSibling);
+                        } else {
+                            container.insertBefore(draggedElement, targetWord);
+                        }
+                    }
+                });
+                word.addEventListener('touchend', () => {
+                    if (draggedElement) {
+                        draggedElement.classList.remove('dragging');
+                        draggedElement = null;
+                    }
+                });
+            });
+
+            container.addEventListener('dragover', (e) => {
+                if (hasResponded) return;
+                e.preventDefault();
+            });
+
+            container.addEventListener('drop', (e) => {
+                if (hasResponded) return;
+                e.preventDefault();
+                const target = e.target.closest('.jumble-word');
+                if (target && draggedElement && draggedElement !== target) {
+                    const allWords = Array.from(container.querySelectorAll('.jumble-word'));
+                    const draggedIndex = allWords.indexOf(draggedElement);
+                    const targetIndex = allWords.indexOf(target);
+                    if (draggedIndex < targetIndex) {
+                        container.insertBefore(draggedElement, target.nextSibling);
+                    } else {
+                        container.insertBefore(draggedElement, target);
+                    }
+                }
+            });
+        }
+
+        function handleGameResponse(input) {
+            if (!currentGame || hasResponded) return;
+            
+            hasResponded = true;
+            const isCorrect = input.toLowerCase() === currentGame.correct.toLowerCase();
+            gameFeedback.innerHTML = `
+                <div class="p-2 rounded text-center ${
+                    isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                }">
+                    ${isCorrect ? 'Correct! Great job!' : `Not quite. The correct answer is ${currentGame.correct}.`}
+                    <br>${currentGame.explanation}
+                </div>
+            `;
+            submitGameBtn.disabled = false;
+            
+            if (currentGame.type === 'fill-in-the-blanks') {
+                const fillInput = document.getElementById('fill-input');
+                if (fillInput) fillInput.disabled = true;
+            } else {
+                const jumbleInput = document.getElementById('jumble-input');
+                if (jumbleInput) jumbleInput.disabled = true;
+                document.querySelectorAll('.jumble-word').forEach(word => {
+                    word.style.cursor = 'default';
+                    word.draggable = false;
+                });
+            }
+        }
+
+        function showEngagementPanel() {
+            if (engagementPanel.style.display === 'block') return;
+            engagementPanel.style.display = 'block';
+            courseVideo.pause();
+            currentActivity = activities[Math.floor(Math.random() * activities.length)];
+            showActivity(currentActivity);
+        }
+
+        function hideEngagementPanel() {
+            engagementPanel.style.display = 'none';
+            continueBtn.disabled = true;
+            currentActivity = null;
+            activityContent.innerHTML = '';
+            feedbackContent.innerHTML = '';
+            hasResponded = false;
+            engagementScore = 100;
+            neutralTime = 0;
+            sadCount = 0;
+            sadCountEl.textContent = sadCount;
+            engagementBar.style.width = '100%';
+            if (stream) {
+                courseVideo.play().catch(() => {
+                    showErrorModal('Playback Error', 'Unable to resume video. Please try again.', [
+                        {
+                            text: 'Retry',
+                            class: 'bg-blue-600 text-white',
+                            hover: 'bg-blue-700',
+                            onclick: 'courseVideo.play()'
+                        }
+                    ]);
+                });
+            }
+        }
+
+        function showActivity(activity) {
+            activityContent.innerHTML = `
+                <div class="mb-3 font-medium text-center">${activity.question}</div>
+                <div class="space-y-2">
+                    ${activity.options.map((opt, i) => `
+                        <button onclick="handleResponse(${i})" 
+                                class="w-full p-2 bg-white border border-gray-300 rounded hover:bg-gray-100 text-left transition option-btn">
+                            ${opt}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            feedbackContent.innerHTML = '';
+            continueBtn.disabled = true;
+        }
+
+        function showFeedback(isCorrect, explanation) {
+            const feedbackText = isCorrect ? 
+                "Correct! Great job!" : 
+                "Not quite. Try again next time!";
+            feedbackContent.innerHTML = `
+                <div class="mt-3 p-2 rounded text-center ${
+                    isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                }">${feedbackText}<br>${explanation}</div>
+            `;
+            continueBtn.disabled = false;
+            
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-gray-100');
+            });
+        }
+
+        function handleResponse(index) {
+            if (!currentActivity || hasResponded) return;
+            
+            hasResponded = true;
+            const isCorrect = index === currentActivity.correct;
+            showFeedback(isCorrect, currentActivity.explanation);
+        }
+
+        submitGameBtn.addEventListener('click', () => {
+            if (!hasResponded) {
+                const input = currentGame.type === 'fill-in-the-blanks' ? 
+                    document.getElementById('fill-input')?.value.trim() : 
+                    document.getElementById('jumble-input')?.value.trim();
+                if (input) handleGameResponse(input);
+            } else {
+                closeGameModal();
+            }
+        });
+        window.handleResponse = handleResponse;
+        window.handleGameResponse = handleGameResponse;
+        window.closeModal = closeModal;
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Download Certificate</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      font-family: 'Century Gothic', sans-serif;
+      background: linear-gradient(135deg, #c0aee5, #f1edf9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(100, 80, 200, 0.2);
+      width: 400px;
+      text-align: center;
+    }
+    h2 {
+      color: #5a4c94;
+      margin-bottom: 20px;
+    }
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #c9c3eb;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    button {
+      background: #b9a5e2;
+      border: none;
+      padding: 10px 20px;
+      color: white;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    button:hover {
+      background: #a08ed5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Download Your Certificate</h2>
+    <form id="certificateForm">
+      <input type="text" id="name" placeholder="Your Full Name" required />
+      <input type="text" id="course" placeholder="Course Name" required />
+      <input type="text" id="date" placeholder="Date" readonly />
+      <button type="submit">Download Certificate</button>
+    </form>
+  </div>
+
+  <script>
+    // Auto-fill today's date
+    document.getElementById('date').value = new Date().toLocaleDateString();
+
+    document.getElementById('certificateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const course = document.getElementById('course').value.trim();
+      const date = document.getElementById('date').value.trim();
+
+      const response = await fetch('/api/generate-certificate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, course, date }),
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${name}_${course}_certificate.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        alert('Failed to generate certificate');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Available Courses</title>
+  <style>
+    body {
+      font-family: century gothic;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      color: #333;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 50px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      text-align: center;
+      color: #4a425a;
+      margin-bottom: 40px;
+    }
+
+    .course-box {
+      background-color: #f7faff;
+      border: 1px solid #ccc;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 255, 0.1);
+    }
+
+    .course-box h3 {
+      color: #5d5371;
+      margin-bottom: 10px;
+    }
+
+    .course-box p {
+      margin: 8px 0;
+      line-height: 1.6;
+    }
+
+    button {
+      background-color: #b9a5e2;
+      color: #404040;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+      text-decoration: none;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #a795cb;
+      font-weight: bold;
+    }
+
+    .disabled-button {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Available Courses</h1>
+    <div id="courses-container"></div>
+  </div>
+
+  <script>
+    async function isTokenValid() {
+      const token = localStorage.getItem("token");
+
+      if (!token || token === "undefined") return false;
+
+      try {
+        const res = await fetch("http://localhost:5000/api/auth/validate-token", {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+          }
+        });
+        const data = await res.json();
+        return data.valid;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function loadCourses() {
+      const token = localStorage.getItem("token");
+      const userId = localStorage.getItem("userId");
+      const valid = await isTokenValid();
+
+      // If token invalid, clear localStorage
+      if (!valid) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("userId");
+      }
+
+      const isLoggedIn = valid && userId && userId !== "undefined";
+
+      fetch("http://localhost:5000/api/courses/Fullstack")
+        .then(res => res.json())
+        .then(data => {
+          const courseContainer = document.getElementById("courses-container");
+          courseContainer.innerHTML = "";
+
+          data.forEach(course => {
+            const courseBox = document.createElement("div");
+            courseBox.className = "course-box";
+
+            const enrollButton = document.createElement("button");
+            enrollButton.textContent = isLoggedIn ? "Enroll" : "Login to Enroll";
+
+            courseBox.innerHTML = `
+              <h3>${course.name}</h3>
+              <p>${course.description}</p>
+              <p><strong>Instructor:</strong> ${course.instructorName}</p>
+              <p><strong>Duration:</strong> ${course.duration}</p>
+            `;
+
+            courseBox.appendChild(enrollButton);
+            courseContainer.appendChild(courseBox);
+
+            if (!isLoggedIn) {
+              enrollButton.onclick = () => {
+                alert("Please login to enroll in this course.");
+                window.location.href = "login.html";
+              };
+              return;
+            }
+            const { exp } = JSON.parse(atob(token.split('.')[1]));
+            if (Date.now() >= exp * 1000) {
+              // Token expired
+              localStorage.removeItem("token");
+              localStorage.removeItem("userId");
+              alert("Session expired. Please log in again.");
+              window.location.href = "login.html";
+              return;
+            }
+            // If logged in, check enrollment
+            fetch("http://localhost:5000/api/courses/check-enrollment", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`,
+              },
+              body: JSON.stringify({ userId, courseId: course._id })
+            })
+            .then(res => res.json())
+            .then(result => {
+              if (result.enrolled) {
+                enrollButton.disabled = true;
+                enrollButton.classList.add("disabled-button");
+              } else {
+                enrollButton.onclick = () => enrollInCourse(course._id, enrollButton);
+              }
+            })
+            .catch(err => {
+              console.error("Enrollment check error:", err);
+            });
+          });
+        })
+        .catch(err => {
+          console.error("Error fetching courses:", err);
+          alert("Failed to load courses.");
+        });
+    }
+
+    function enrollInCourse(courseId, button) {
+      const token = localStorage.getItem("token");
+      const userId = localStorage.getItem("userId");
+
+      if (!token || !userId || token === "undefined" || userId === "undefined") {
+        alert("Please log in first!");
+        window.location.href = "login.html";
+        return;
+      }
+
+      fetch("http://localhost:5000/api/courses/enroll", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ userId, courseId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) {
+          alert(data.error);
+        } else {
+          alert("Enrolled successfully!");
+          button.disabled = true;
+          button.classList.add("disabled-button");
+        }
+      })
+      .catch(err => {
+        console.error("Enrollment error:", err);
+        alert("Enrollment failed. Try again.");
+      });
+    }
+
+    loadCourses();
+  </script>
+</body>
+</html>

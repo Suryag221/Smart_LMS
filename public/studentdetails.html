@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Details</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    body {
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      font-family: 'Century Gothic', sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      background-color: #fff;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 800px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      text-align: center;
+      color: #404040;
+      margin-bottom: 30px;
+    }
+
+    #studentDetails p,
+    #enrolledCourse p {
+      color: #404040;
+      font-size: 18px;
+      line-height: 1.6;
+      margin: 10px 0;
+    }
+
+    img {
+      border-radius: 10px;
+      box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.1);
+      margin-top: 10px;
+    }
+
+    button {
+      background-color: #b9a5e2;
+      color: #404040;
+      padding: 14px 32px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 16px;
+      display: block;
+      margin: 40px auto 0;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #a795cb;
+      font-weight: bold;
+    }
+
+    #studentDetails {
+      margin-bottom: 30px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Student Details</h1>
+    <div id="studentDetails"></div>
+
+    <div id="enrolledCourse">
+      <h2>Enrolled Course:</h2>
+      <p id="courseName">Loading...</p>
+    </div>
+
+    <button onclick="window.location.href='instructordashboard.html'">Go Back</button>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      loadStudentDetails();
+    });
+
+    const token = localStorage.getItem("token");
+    const urlParams = new URLSearchParams(window.location.search);
+    const courseId = urlParams.get("courseId");
+    const userId = localStorage.getItem("userId") || urlParams.get("studentId");
+    const enrollmentID = urlParams.get("enrollment_ID");
+
+    async function loadStudentDetails() {
+      try {
+        const res = await fetch(`/api/enrollments`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!res.ok) {
+          const errorResponse = await res.json();
+          throw new Error(errorResponse.message || "Failed to load student details");
+        }
+
+        const all_enrollments_data = await res.json();
+        const student = all_enrollments_data.find(enrollment => enrollment.courseId === courseId); 
+
+        document.getElementById("studentDetails").innerHTML = `
+          <p><strong>Full Name:</strong> ${student.fullName}</p>
+          <p><strong>Username:</strong> ${student.username}</p>
+          <p><strong>Age:</strong> ${student.age}</p>
+          <p><strong>Degree:</strong> ${student.degree}</p>
+          <p><strong>Phone:</strong> ${student.phone}</p>
+          <p><strong>Face Image:</strong><br>
+            <img src="${student.faceImage}" alt="Face Image" width="150"/>
+          </p>
+          <p><strong>Enrollment Date:</strong> ${new Date(student.enrolledAt).toLocaleDateString()}</p>
+        `;
+
+        document.getElementById("courseName").textContent = student.courseName;
+
+      } catch (err) {
+        console.error("Error loading student details:", err);
+        document.getElementById("studentDetails").innerHTML = `
+          <p style="color:red;">Error: ${err.message}</p>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>

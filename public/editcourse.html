@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Edit Course</title>
+  <style>
+    body {
+      font-family: 'Century Gothic', sans-serif;
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .form-container {
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+      width: 90%;
+      max-width: 500px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #6a5acd;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+    }
+
+    input, textarea {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px;
+      border: none;
+      background-color: #b9a5e2;
+      color: white;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #a693d6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="form-container">
+    <h1>Edit Course</h1>
+    <form id="edit-course-form">
+      <input type="text" id="title" placeholder="Course Title" required>
+      <textarea id="description" rows="5" placeholder="Course Description" required></textarea>
+      <button type="submit">Update Course</button>
+    </form>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const instructorId = localStorage.getItem('userId');
+    const urlParams = new URLSearchParams(window.location.search);
+    const courseId = urlParams.get('id'); // Assuming URL like edit-course.html?id=COURSE_ID
+
+    if (!token || !instructorId || !courseId) {
+      alert('Invalid access.');
+      window.location.href = 'instructor-dashboard.html';
+    }
+
+    // Load existing course details
+    async function loadCourse() {
+      try {
+        const response = await fetch(`/api/courses/${courseId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (data.success) {
+          document.getElementById('title').value = data.course.title;
+          document.getElementById('description').value = data.course.description;
+        } else {
+          alert('Failed to load course.');
+        }
+      } catch (error) {
+        console.error('Error loading course:', error);
+      }
+    }
+
+    // Submit updated course
+    document.getElementById('edit-course-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById('title').value;
+      const description = document.getElementById('description').value;
+
+      try {
+        const response = await fetch(`/api/courses/${courseId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ title, description })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          alert('Course updated successfully!');
+          window.location.href = 'instructor-dashboard.html';
+        } else {
+          alert('Failed to update course.');
+        }
+      } catch (error) {
+        console.error('Error updating course:', error);
+      }
+    });
+
+    loadCourse();
+  </script>
+
+</body>
+</html>

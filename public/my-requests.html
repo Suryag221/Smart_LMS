@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Instructor Upgrade Request</title>
+  <style>
+    body {
+      font-family: Century Gothic;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to right, #c0aee5, #f1edf9);
+      color: #333;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 50px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      text-align: center;
+      color: #4a425a;
+      margin-bottom: 30px;
+    }
+
+    .field {
+      margin-bottom: 15px;
+      line-height: 1.6;
+    }
+
+    .field a {
+      color: #5e49c7;
+      text-decoration: none;
+    }
+
+    .field a:hover {
+      text-decoration: underline;
+    }
+
+    .status {
+      padding: 12px;
+      margin-top: 25px;
+      font-weight: bold;
+      text-align: center;
+      border-radius: 10px;
+    }
+
+    .pending {
+      background-color: #fff7e6;
+      color: orange;
+      border: 1px solid orange;
+      padding-top: 15px;
+      padding-bottom: 15PX;
+    }
+
+    .approved {
+      background-color: #e6ffec;
+      color: green;
+      border: 1px solid green;
+      padding-top: 15px;
+      padding-bottom: 15PX;
+    }
+
+    .rejected {
+      background-color: #ffe6e6;
+      color: red;
+      border: 1px solid red;
+      padding-top: 15px;
+      padding-bottom: 15PX;
+    }
+
+    button {
+      display: block;
+      margin: 30px auto 0;
+      background-color: #b9a5e2;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #9b8acc;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>My Instructor Upgrade Request</h2>
+
+    <div id="detailsContainer"></div>
+    <div id="statusContainer" class="status"></div>
+
+    <button id="upgradeBtn" onclick="window.location.href = '/instructor-upgrade.html'">Request Upgrade</button>
+  </div>
+
+  <script>
+    async function fetchRequestStatus() {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    alert("You must be logged in!");
+    return window.location.href = "/login.html";
+  }
+
+  try {
+    const res = await fetch("/api/instructor-request/my-request", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    });
+
+    const result = await res.json();
+    console.log("Fetched Request:", result.request);  // Log the request data
+
+    const statusContainer = document.getElementById("statusContainer");
+    const detailsContainer = document.getElementById("detailsContainer");
+    const upgradeBtn = document.getElementById("upgradeBtn");
+
+    if (res.ok && result.request) {
+      const request = result.request;
+      upgradeBtn.style.display = "none";
+
+      detailsContainer.innerHTML = `
+        <div class="field"><strong>Full Name:</strong> ${request.fullName}</div>
+        <div class="field"><strong>Age:</strong> ${request.age}</div>
+        <div class="field"><strong>Qualification:</strong> ${request.qualification}</div>
+        <div class="field"><strong>Experience:</strong> ${request.experience}</div>
+        <div class="field"><strong>Specialization:</strong> ${request.specialization}</div>
+        <div class="field"><strong>Description:</strong> ${request.description}</div>
+        <div class="field"><strong>Certifications:</strong> ${request.certifications}</div>
+        <div class="field"><strong>Phone:</strong> ${request.phone}</div>
+        ${request.resume ? `<div class="field"><strong>Resume:</strong> <a href="http://localhost:5000${request.resume}" target="_blank">View Resume</a></div>` : ''}
+        ${request.video ? `<div class="field"><strong>Video:</strong> <a href="http://localhost:5000${request.video}" target="_blank">Watch Video</a></div>` : ''}
+      `;
+
+      if (request.status === "pending") {
+        statusContainer.innerHTML = `<div class="pending">Your request is still pending.</div>`;
+      } else if (request.status === "approved") {
+        statusContainer.innerHTML = `<div class="approved">Your request has been approved! Welcome, Instructor!</div>`;
+      } else if (request.status === "rejected") {
+        statusContainer.innerHTML = `<div class="rejected">Your request has been rejected.</div>`;
+      }
+    } else {
+      detailsContainer.innerHTML = "<p>No upgrade request found.</p>";
+    }
+  } catch (err) {
+    console.error("Error:", err);
+    alert("Server error. Please try again later.");
+  }
+}
+
+    fetchRequestStatus();
+  </script>
+</body>
+</html>
